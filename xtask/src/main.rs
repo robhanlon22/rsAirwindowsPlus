@@ -1,6 +1,8 @@
 //! Developer checks and first-parent source releases.
 #![forbid(unsafe_code)]
 
+mod package;
+
 use anyhow::{Context, Result, bail, ensure};
 use std::{env, path::Path, process::Command};
 
@@ -14,6 +16,8 @@ fn cargo(args: &[&str]) -> Result<()> {
 
 const USAGE: &str = "cargo xtask check
 cargo xtask test
+cargo xtask package [all|clap|vst3|au] [--debug] [--out DIRECTORY]
+cargo xtask verify [all|clap|vst3|au] [--out DIRECTORY]
 cargo xtask release [--stamp|--publish]";
 
 fn main() -> Result<()> {
@@ -45,6 +49,7 @@ fn main() -> Result<()> {
         Some("test") if args.is_empty() => {
             cargo(&["test", "--locked", "--workspace", "--all-features"])
         }
+        Some(task @ ("package" | "verify")) => package::run(task, &args),
         Some("release") => Ok(airwindows_build::Release::parse(&args)?.run("rsAirwindowsPlus")?),
         _ => bail!("{USAGE}"),
     }
