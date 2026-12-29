@@ -1,0 +1,127 @@
+//! Contracts between the plug-in wrappers, direct Rust and a combined browser.
+#![forbid(unsafe_code)]
+
+use airwindows_plus::{Controls, Error, Mode, entries, find};
+use airwindows_texture::{Detector, Texture};
+
+#[test]
+fn select_by_stable_identity() {
+    let names: Vec<_> = entries().map(|entry| entry.descriptor().name).collect();
+    assert_eq!(
+        names,
+        [
+            "ClipOnly3Mod",
+            "Madoggy",
+            "Slew4Mod",
+            "TexturePhase",
+            "TextureKalman"
+        ]
+    );
+    for entry in entries() {
+        let desc = entry.descriptor();
+        assert_eq!(desc.version, env!("CARGO_PKG_VERSION_MAJOR"));
+        for name in [desc.name, &desc.plugin_name()] {
+            let found = find(name).expect("registered effect");
+            assert_eq!(found.descriptor().key, desc.key);
+        }
+    }
+    for upstream in ["Kalman", "Stonefire", "Slew4", "Mackity", "ClipOnly3"] {
+        assert!(find(upstream).is_none());
+    }
+}
+
+#[cfg(feature = "manual")]
+#[test]
+fn manual_and_native_ids_are_unique_in_a_combined_build() {
+    use airwindows_plus::MANUAL;
+    use std::collections::HashSet;
+    let mut names = HashSet::new();
+    let mut keys = HashSet::new();
+    let mut subtypes = HashSet::new();
+    for (index, item) in airwindows_manual::entries().chain(MANUAL).enumerate() {
+        let meta = item.metadata;
+        assert_eq!(item.index(), index);
+        assert!(names.insert(meta.name), "{}", meta.name);
+        assert!(keys.insert(meta.key), "{}", meta.name);
+        for subtype in [meta.au_subtype(), meta.auv3_subtype()] {
+            assert!(subtypes.insert(subtype), "{}", meta.name);
+        }
+    }
+    assert_eq!(MANUAL.len(), entries().len());
+    for (entry, item) in entries().zip(MANUAL) {
+        assert_eq!(entry.descriptor().key, item.metadata.key);
+        if let Some(parent) = item.metadata.parent {
+            assert!(airwindows_manual::find(parent).is_some());
+        }
+    }
+}
+
+#[test]
+fn neutral_is_an_exact_delay_for_both_direct_modes() -> Result<(), Error> {
+    for name in ["TexturePhase", "TextureKalman"] {
+        let entry = find(name).expect("texture effect");
+        let desc = entry.descriptor();
+        let params: Vec<_> = desc.params.iter().map(|p| (p.name, p.default)).collect();
+        assert_eq!(
+            params,
+            ["Memory", "Body", "Attack", "Texture"].map(|name| (name, 0.5))
+        );
+        for (rate, delay) in [
+            (44_100., 1024),
+            (48_000., 1024),
+            (96_000., 2048),
+            (192_000., 4096),
+        ] {
+            assert_eq!(desc.tail_at(rate), Some(2 * delay));
+            for mode in [Mode::Clean, Mode::Plugin] {
+                let mut effect = entry.prepare(rate, mode)?;
+                assert_eq!(effect.latency_frames(), delay);
+                let mut left = vec![0.; 2 * delay as usize + 1];
+                let mut right = left.clone();
+                left[0] = 0.75;
+                right[0] = -0.25;
+                let activity = allocation_counter::measure(|| {
+                    effect
+                        .process(Controls::Shared(&[0.5; 4]), &mut left, &mut right)
+                        .expect("factory controls");
+                    effect.reset();
+                });
+                assert_eq!(activity, allocation_counter::AllocationInfo::default());
+                for (i, (l, r)) in left.into_iter().zip(right).enumerate() {
+                    let expected = if i == delay as usize {
+                        [0.75, -0.25]
+                    } else {
+                        [0.; 2]
+                    };
+                    assert_eq!([l, r], expected, "{name}, {rate}, {mode:?}, frame {i}");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn wrapper_selects_the_named_model_and_maps_each_control() -> Result<(), Error> {
+    for (name, detector) in [
+        ("TexturePhase", Detector::Phase),
+        ("TextureKalman", Detector::Kalman),
+    ] {
+        let entry = find(name).expect("texture effect");
+        let mut actual = entry.prepare(48_000., Mode::Plugin)?;
+        let mut reference = Texture::new(48_000., detector);
+        for (setting, time) in [(0., 15.), (0.5, 7500_f64.sqrt()), (1., 500.)] {
+            let controls = [setting, 0.75, 0.125, 0.25];
+            for i in 0..4096 {
+                let t = f64::from(i);
+                let frame = [(0.13 * t).sin() * 0.5, (0.0004 * t * t).cos() * 0.2];
+                let expected = reference.process(frame, time, [1.5, 0.25, 0.5]);
+                let rendered = actual.process_frame(frame, Controls::Shared(&controls))?;
+                for (a, b) in rendered.into_iter().zip(expected) {
+                    assert!((a - b).abs() < 1e-12, "{name}: {a} vs {b} at frame {i}");
+                }
+            }
+        }
+    }
+    Ok(())
+}
