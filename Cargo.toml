@@ -16,7 +16,7 @@ airwindows-texture = { path = "texture" }
 allocation-counter = "0.8.1"
 anyhow = "1"
 atomic_refcell = "0.1"
-libloading = "0.8"
+libloading = "0.9"
 lv2-sys = "2"
 # Keep this revision identical to Consolidated's for all shared types.
 airwindows-au = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
