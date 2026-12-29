@@ -19,7 +19,7 @@ fn cargo(args: &[&str]) -> Result<()> {
 const USAGE: &str = "cargo xtask check
 cargo xtask test
 cargo xtask package [all|clap|vst3|au|lv2] [--debug] [--out DIRECTORY]
-cargo xtask verify [all|clap|vst3|au|lv2] [--out DIRECTORY]
+cargo xtask verify [all|clap|vst3|au|lv2] [--debug] [--out DIRECTORY]
 cargo xtask release [--stamp|--publish]";
 
 fn main() -> Result<()> {

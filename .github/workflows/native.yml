@@ -42,7 +42,7 @@ jobs:
       - name: Check the transferred effects through the packaged VST3s
         env:
           RSAIRWINDOWS_BUNDLES: ${{ github.workspace }}/dist
-        run: cargo test --locked -p airwindows-plus --test variants -- --ignored
+        run: cargo test --locked --release -p airwindows-plus --test variants -- --ignored
       - name: Validate LV2 metadata
         if: runner.os == 'Linux'
         run: lv2_validate "$PWD"/dist/lv2/rsAirwindowsPlus.lv2/*.ttl

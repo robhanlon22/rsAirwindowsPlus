@@ -37,7 +37,7 @@ pub(super) fn stage(root: &Path, target: &Path, debug: bool) -> Result<String> {
     Ok(BUNDLE.to_owned())
 }
 
-pub(super) fn verify(out: &Path) -> Result<()> {
+pub(super) fn verify(out: &Path, profile: &str) -> Result<()> {
     let bundle = out.join("lv2").join(BUNDLE);
     let uris = lv2::uris(&bundle)?;
     ensure!(
@@ -60,10 +60,13 @@ pub(super) fn verify(out: &Path) -> Result<()> {
         );
     }
     let result = cargo()
+        .env_remove("RUST_TEST_NOCAPTURE")
         .env("RSAIRWINDOWS_BUNDLES", out)
         .args([
             "test",
             "--locked",
+            "--profile",
+            profile,
             "-p",
             "airwindows-plus-lv2",
             "--bin",

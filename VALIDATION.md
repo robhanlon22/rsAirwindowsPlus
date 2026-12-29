@@ -17,6 +17,8 @@ cargo xtask release
 ## Staged plug-ins
 
 Use a fresh output directory. The package task never installs plug-ins.
+Verification uses release kernels for optimized bundles. For local debug
+builds, give both package and verify the `--debug` flag.
 Verification opens the staged binaries and compares every entry with its
 kernel. Run on Windows, Linux or macOS for the corresponding native formats.
 The additional variant suite exercises automation, latency and filter
@@ -25,7 +27,7 @@ responses through VST3.
 ```sh
 cargo xtask package all --out target/staged
 cargo xtask verify all --out target/staged
-RSAIRWINDOWS_BUNDLES="$PWD/target/staged" cargo test --locked -p airwindows-plus --test variants -- --ignored
+RSAIRWINDOWS_BUNDLES="$PWD/target/staged" cargo test --locked --release -p airwindows-plus --test variants -- --ignored
 ```
 
 On Linux, check the declarations with

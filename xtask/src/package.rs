@@ -43,7 +43,7 @@ fn parse<'a>(task: &str, args: &'a [String]) -> Result<Options<'a>> {
                 );
                 out = Some(PathBuf::from(path));
             }
-            "--debug" if !debug && task == "package" => debug = true,
+            "--debug" if !debug => debug = true,
             "all" if selection.is_none() => selection = Some(FORMATS.to_vec()),
             format if selection.is_none() && FORMATS.contains(&format) => {
                 selection = Some(vec![format]);
@@ -58,17 +58,21 @@ fn parse<'a>(task: &str, args: &'a [String]) -> Result<Options<'a>> {
     })
 }
 
-fn verify(format: &str, out: &Path) -> Result<()> {
+fn verify(format: &str, out: &Path, profile: &str) -> Result<()> {
     #[cfg(target_os = "linux")]
     if format == "lv2" {
-        return crate::lv2::verify(out);
+        return crate::lv2::verify(out, profile);
     }
     let result = Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+        .env_remove("RUST_TEST_NOCAPTURE")
         .env_remove("RSAIRWINDOWS_TEST_LIBS")
         .env("RSAIRWINDOWS_BUNDLES", out)
         .args([
             "test",
             "--locked",
+            "--profile",
+            profile,
+            "--no-fail-fast",
             "--lib",
             "-p",
             "rs-*",
@@ -102,8 +106,10 @@ fn verify(format: &str, out: &Path) -> Result<()> {
 pub(super) fn run(task: &str, args: &[String]) -> Result<()> {
     let options = parse(task, args)?;
     if task == "verify" {
+        // Bitwise comparisons must use an optimized kernel for release bundles.
+        let profile = if options.debug { "test" } else { "release" };
         for format in &options.formats {
-            verify(format, &options.out)?;
+            verify(format, &options.out, profile)?;
         }
         return Ok(());
     }
@@ -266,6 +272,8 @@ mod tests {
         let options = parse("package", &args)?;
         assert_eq!(options.formats, ["vst3"]);
         assert!(options.debug);
+        assert!(parse("verify", &args)?.debug);
+        assert!(!parse("verify", &[])?.debug);
         assert!(options.out.ends_with("my test"));
         Ok(())
     }
@@ -283,6 +291,5 @@ mod tests {
             let args: Vec<_> = args.split(' ').map(str::to_owned).collect();
             assert!(parse("package", &args).is_err());
         }
-        assert!(parse("verify", &["--debug".to_owned()]).is_err());
     }
 }

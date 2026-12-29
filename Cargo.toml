@@ -34,10 +34,14 @@ airwindows-vst3 = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "
 debug = 0
 strip = "none"
 
+# Keep the plug-in and reference compiler profiles aligned with rsAirwindows.
+[profile.release]
+codegen-units = 64
+
 [profile.plugin]
 inherits = "release"
 codegen-units = 1
-lto = "thin"
+lto = "fat"
 
 [workspace.lints.rust]
 rust_2018_idioms = { level = "warn", priority = -1 }
