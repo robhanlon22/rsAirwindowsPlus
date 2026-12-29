@@ -1,5 +1,5 @@
 [workspace]
-members = ["plugins/*", "processors", "texture", "xtask"]
+members = ["lv2", "plugins/*", "processors", "texture", "xtask"]
 resolver = "3"
 
 [workspace.package]
@@ -15,12 +15,16 @@ airwindows-plus = { path = "processors" }
 airwindows-texture = { path = "texture" }
 allocation-counter = "0.8.1"
 anyhow = "1"
+atomic_refcell = "0.1"
+libloading = "0.8"
+lv2-sys = "2"
 # Keep this revision identical to Consolidated's for all shared types.
 airwindows-au = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-build = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-clap = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-host = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
+airwindows-lv2-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-manual = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-packaging = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
 airwindows-validation = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }

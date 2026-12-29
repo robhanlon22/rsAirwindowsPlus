@@ -107,6 +107,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "airwindows-lv2-core"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=c5e988356655d85dd80fea16e5498dd403f30452#c5e988356655d85dd80fea16e5498dd403f30452"
+dependencies = [
+ "lv2-sys",
+]
+
+[[package]]
 name = "airwindows-manual"
 version = "0.0.0"
 source = "git+https://github.com/robhanlon22/rsAirwindows?rev=c5e988356655d85dd80fea16e5498dd403f30452#c5e988356655d85dd80fea16e5498dd403f30452"
@@ -146,6 +154,19 @@ dependencies = [
  "airwindows-texture",
  "airwindows-validation",
  "allocation-counter",
+]
+
+[[package]]
+name = "airwindows-plus-lv2"
+version = "0.0.0"
+dependencies = [
+ "airwindows-dsp",
+ "airwindows-lv2-core",
+ "airwindows-plus",
+ "allocation-counter",
+ "atomic_refcell",
+ "libloading",
+ "lv2-sys",
 ]
 
 [[package]]
@@ -547,6 +568,12 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "lv2-sys"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9dd0f9e7de3649dcec348de51cbf611ab88688b97c0ce038f8c07b996b2a8e30"
 
 [[package]]
 name = "memchr"

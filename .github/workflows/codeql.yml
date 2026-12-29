@@ -1,0 +1,48 @@
+name: CodeQL
+
+on:
+  # Publication waits for all languages on main.
+  workflow_call:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '13 20 * * 4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, c-cpp, python, rust]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The extractor's older Cargo cannot parse the release trim-paths
+      # option. Use the pinned toolchain directly. A fresh Cargo home keeps
+      # rust-analyzer from preferring the runner's rustup proxy over PATH.
+      - name: Use the workspace toolchain for Rust analysis
+        if: matrix.language == 'rust'
+        run: |
+          sysroot=$(rustc --print sysroot)
+          rustup component add rust-src
+          echo "$sysroot/bin" >> "$GITHUB_PATH"
+          echo "CARGO_HOME=$RUNNER_TEMP/codeql-cargo" >> "$GITHUB_ENV"
+      - uses: github/codeql-action/init@v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

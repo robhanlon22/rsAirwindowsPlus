@@ -1,6 +1,8 @@
 //! Developer checks and first-parent source releases.
 #![forbid(unsafe_code)]
 
+#[cfg(target_os = "linux")]
+mod lv2;
 mod package;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -16,8 +18,8 @@ fn cargo(args: &[&str]) -> Result<()> {
 
 const USAGE: &str = "cargo xtask check
 cargo xtask test
-cargo xtask package [all|clap|vst3|au] [--debug] [--out DIRECTORY]
-cargo xtask verify [all|clap|vst3|au] [--out DIRECTORY]
+cargo xtask package [all|clap|vst3|au|lv2] [--debug] [--out DIRECTORY]
+cargo xtask verify [all|clap|vst3|au|lv2] [--out DIRECTORY]
 cargo xtask release [--stamp|--publish]";
 
 fn main() -> Result<()> {

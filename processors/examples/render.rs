@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         if !count.is_multiple_of(16) {
             return Err("incomplete stereo frame".into());
         }
-        for (i, frame) in buffer[..count].chunks_exact(16).enumerate() {
+        for (i, frame) in buffer[..count].as_chunks::<16>().0.iter().enumerate() {
             left[i] = f64::from_le_bytes(frame[..8].try_into()?);
             right[i] = f64::from_le_bytes(frame[8..].try_into()?);
         }
