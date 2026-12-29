@@ -296,3 +296,20 @@ fn octave_rate_changes_keep_the_response_in_physical_time() {
         }
     }
 }
+
+#[test]
+fn the_shared_mask_commutes_with_mid_side_conversion() {
+    fn mid_side([left, right]: [f64; 2]) -> [f64; 2] {
+        [left + right, left - right].map(|x| x * std::f64::consts::FRAC_1_SQRT_2)
+    }
+    for model in DETECTORS {
+        let mut stereo = Texture::new(RATE, model);
+        let mut encoded = Texture::new(RATE, model);
+        for i in 0..16384 {
+            let x = stimulus(i);
+            let a = mid_side(stereo.process(x, MEMORY, EDIT));
+            let b = encoded.process(mid_side(x), MEMORY, EDIT);
+            close(a, b);
+        }
+    }
+}

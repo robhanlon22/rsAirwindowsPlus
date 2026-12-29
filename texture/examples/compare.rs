@@ -103,6 +103,7 @@ fn edges() {
         let mut texture = Texture::new(RATE as f64, model);
         let mut leakage: f64 = 0.;
         let mut tail: f64 = 0.;
+        let mut last = 0;
         for impulse in [true, false] {
             texture.reset();
             for n in 0..stop + 3 * delay {
@@ -118,6 +119,9 @@ fn edges() {
                     leakage = leakage.max(left.abs());
                 } else if !impulse && n >= stop + delay {
                     tail = tail.max(left.abs());
+                    if left.abs() > 0.001 {
+                        last = n + 1 - stop - delay;
+                    }
                 }
                 if n > stop + 2 * delay {
                     assert_eq!(left, 0.);
@@ -125,8 +129,9 @@ fn edges() {
             }
         }
         println!(
-            "{model:?} impulse off-peak {leakage:.3e}, peak after stop {:.2} dBFS",
-            20. * tail.log10()
+            "{model:?} impulse off-peak {leakage:.3e}, peak after stop {:.2} dBFS, last sample above -60 dBFS by {:.2} ms",
+            20. * tail.log10(),
+            1000. * last as f64 / RATE as f64
         );
     }
 }
