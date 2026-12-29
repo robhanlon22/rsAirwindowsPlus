@@ -12,17 +12,26 @@ fn energy(x: Stereo) -> f64 {
 struct Smoothing {
     memory: f64,
     phase: f64,
+    knee: f64,
     envelope: f64,
     release: f64,
     drift: f64,
 }
 
 impl Smoothing {
-    fn new(hop_ms: f64, memory_ms: f64) -> Self {
+    fn new(hop_ms: f64, memory_ms: f64, detector: Detector) -> Self {
         let memory = 1.0 - (-hop_ms / memory_ms).exp();
+        // Short memory leaves more uncertainty in the energy ratio.
+        // Scale the soft knee with the approximate noise deviation of
+        // the smoother. Keep the original hard threshold on Kalman.
+        let (phase_ms, knee) = match detector {
+            Detector::Phase => (12.0, 0.18 * memory.sqrt()),
+            Detector::Kalman => (16.0, 0.0),
+        };
         Self {
             memory,
-            phase: 1.0 - (-hop_ms / 16.0).exp(),
+            phase: 1.0 - (-hop_ms / phase_ms).exp(),
+            knee,
             envelope: 1.0 - (-hop_ms / 20.0).exp(),
             release: (-hop_ms / 12.0).exp(),
             // Choose Q/R so that stationary noise gives a steady-state
@@ -78,6 +87,10 @@ pub(super) struct Bin {
     innovation_power: f64,
     envelope: f64,
     attack: f64,
+    continuity: f64,
+    // Scratch for one transform. No mask carries into the next hop.
+    predictable: f64,
+    blend: f64,
     evidence: Evidence,
 }
 
@@ -170,15 +183,73 @@ impl Bin {
         self.last = x;
     }
 
-    fn gain(&mut self, energy: Evidence, decay: f64, [body, attack, texture]: [f64; 3]) -> f64 {
+    fn classify(&mut self, energy: Evidence, time: &Smoothing) {
         // The shared positive flux detector takes the first share of a
         // rising bin. Predictability divides the rest between Body and Texture.
         let reference = 2.0 * energy.baseline;
         let rise = (energy.instant - reference) / (energy.instant + reference + FLOOR);
-        self.attack = release(rise.max(self.attack * decay));
-        let predictable = (1.0 - energy.noise / (energy.power + FLOOR)).clamp(0.0, 1.0);
-        let steady = texture + predictable * (body - texture);
+        self.attack = release(rise.max(self.attack * time.release));
+        let score = 1.0 - energy.noise / (energy.power + FLOOR);
+        // Join the linear score with matching value and slope. A hard
+        // threshold can make isolated bins appear and disappear in hiss.
+        let knee = time.knee;
+        let local = if knee > 0.0 && score < knee {
+            knee * knee / (2.0 * knee - score)
+        } else {
+            score.clamp(0.0, 1.0)
+        };
+        // Let onsets replace old predictions quickly. Between attacks
+        // steady the fraction before sharing evidence across frequencies.
+        self.predictable = if knee > 0.0 {
+            let strength = time.release * (1.0 - self.attack);
+            self.continuity = release(local + strength * (self.continuity - local));
+            self.continuity
+        } else {
+            local
+        };
+    }
+
+    fn gain(&self, [body, attack, texture]: [f64; 3]) -> f64 {
+        let steady = texture + self.predictable * (body - texture);
         steady + self.attack * (attack - steady)
+    }
+}
+
+// Penalize sharp changes of mask between adjacent bins. For local
+// predictions p, powers w and neighbor links c, find the q minimizing
+// sum w[k] (q[k] - p[k])² + sum c[k] (q[k] - q[k+1])².
+// This strictly convex fit preserves the power-weighted sum of p. The
+// links are nonnegative so every solution stays in the range of p.
+fn group_predictions(bins: &mut [Bin], hop_ms: f64) {
+    let power = |bin: &Bin| bin.evidence.power + FLOOR;
+    let mut carry = 0.0;
+    let mut weighted = 0.0;
+    for k in 0..bins.len() {
+        // Approximate an auditory filter width as 24.7 + 0.108 f Hz.
+        // Each FFT bin spans 250 / hop_ms Hz at quarter-window hops.
+        // Reduce coupling across power gaps to protect narrow peaks.
+        let erb = 24.7 * hop_ms / 250.0 + 0.108 * k as f64;
+        let energy = power(&bins[k]);
+        let next = bins.get(k + 1).map_or(0.0, power);
+        let lo = energy.min(next);
+        let hi = energy.max(next);
+        let link = (2.0 + 0.5 * erb) * lo * lo / hi;
+
+        // Eliminate this row of the tridiagonal system. Carry only
+        // positive terms, avoiding cancellation at low signal levels.
+        let bin = &mut bins[k];
+        let diagonal = energy + carry;
+        let inverse = 1.0 / (diagonal + link);
+        bin.blend = link * inverse;
+        bin.predictable = (energy * bin.predictable + weighted) * inverse;
+        carry = diagonal * bin.blend;
+        weighted = link * bin.predictable;
+    }
+    // Back-substitute from Nyquist to DC, bounding roundoff at unity.
+    let mut higher = 0.0;
+    for bin in bins.iter_mut().rev() {
+        bin.predictable = (bin.predictable + bin.blend * higher).min(1.0);
+        higher = bin.predictable;
     }
 }
 
@@ -190,7 +261,7 @@ pub(super) fn apply(
     memory_ms: f64,
     gains: [f64; 3],
 ) {
-    let time = Smoothing::new(hop_ms, memory_ms);
+    let time = Smoothing::new(hop_ms, memory_ms, detector);
     let size = spectrum.len();
     for (k, bin) in bins.iter_mut().enumerate() {
         // Pack stereo as left + i*right for one FFT. These two coefficients
@@ -205,7 +276,13 @@ pub(super) fn apply(
             bins[k.saturating_sub(1)].evidence,
             bins[(k + 1).min(bins.len() - 1)].evidence,
         );
-        let delta = bins[k].gain(adjacent, time.release, gains) - 1.0;
+        bins[k].classify(adjacent, &time);
+    }
+    if detector == Detector::Phase && gains[0] != gains[2] {
+        group_predictions(bins, hop_ms);
+    }
+    for (k, bin) in bins.iter().enumerate() {
+        let delta = bin.gain(gains) - 1.0;
         spectrum[k] *= delta;
         // A real, symmetric gain preserves stereo phase and channel ratios.
         if k > 0 && k < size / 2 {
@@ -216,12 +293,32 @@ pub(super) fn apply(
 
 #[cfg(test)]
 mod tests {
-    use super::{Bin, Complex64, Detector, Smoothing};
+    use super::{Bin, Complex64, Detector, Smoothing, group_predictions};
+
+    #[test]
+    fn smoothing_shares_power_across_weak_bins_and_preserves_a_loud_neighbor() {
+        let mut bins = [Bin::default(); 16];
+        for bin in &mut bins {
+            bin.evidence.power = 1.0;
+        }
+        bins[3].predictable = 0.2;
+        bins[8].predictable = 1.0;
+        bins[8].evidence.power = 100.0;
+        group_predictions(&mut bins, 5.0);
+        assert!(bins[2].predictable > 0.0 && bins[4].predictable > 0.0);
+        assert!(bins[3].predictable < 0.2);
+        assert!(bins[8].predictable > 0.999);
+        let sum = bins
+            .iter()
+            .map(|b| b.evidence.power * b.predictable)
+            .sum::<f64>();
+        assert!((sum - 100.2).abs() < 1e-12);
+    }
 
     #[test]
     fn a_reversed_phase_increment_is_an_error_in_both_models() {
-        let time = Smoothing::new(5., 85.);
         for model in [Detector::Phase, Detector::Kalman] {
+            let time = Smoothing::new(5., 85., model);
             let mut bin = Bin::default();
             for x in [Complex64::ONE, Complex64::I, Complex64::ONE] {
                 bin.observe([x, Complex64::ZERO], model, &time);
@@ -234,12 +331,12 @@ mod tests {
 
     #[test]
     fn stationary_bins_can_decay_to_zero_while_input_is_nonzero() {
-        let time = Smoothing::new(5., 85.);
         for model in [Detector::Phase, Detector::Kalman] {
+            let time = Smoothing::new(5., 85., model);
             let mut bin = Bin::default();
             for _ in 0..8192 {
                 bin.observe([Complex64::ONE; 2], model, &time);
-                bin.gain(bin.evidence, time.release, [1.; 3]);
+                bin.classify(bin.evidence, &time);
             }
             assert_eq!(bin.attack, 0.);
             assert_eq!(bin.evidence.noise, 0.);
