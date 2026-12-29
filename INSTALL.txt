@@ -1,0 +1,22 @@
+rsAirwindowsPlus 0
+==================
+
+Plus is a separate collection of independent variants and experiments.
+It does not replace the upstream processors in rsAirwindows.
+
+Moving existing projects
+------------------------
+
+rsClipOnly3Mod, rsMadoggy and rsSlew4Mod keep their original effect IDs,
+controls and settings. Back up the old plug-ins first. Use one copy of
+each effect in a given format and rescan after replacing it. A different
+plug-in format or Consolidated cannot automatically replace an individual
+instance in a host project.
+
+For a project built with a previous version of Consolidated, use its plus
+feature to restore the moved processors. Retain the older build until you
+have verified recall. Do the same for any native format you still need
+from the last suite release containing these variants (v693).
+
+Stop playback before changing Madoggy oversampling. Allow the host to
+recalculate latency. Monitor at a low level when increasing drive.
