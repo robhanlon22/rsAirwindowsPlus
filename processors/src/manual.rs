@@ -35,7 +35,7 @@ pub static MANUAL: &[Entry] = &[
         "texture_phase",
         "Filter",
         "Separates sustained sound, attacks and texture using phase continuity between successive spectra.",
-        "Start with all three levels at 0 dB. On a drum room or a plucked instrument, raise Attack by 2 dB. Lower Texture to soften the wash. Lengthen Memory to average predictability over a longer interval.",
+        "Start with all three levels at 0 dB. On a drum room or a plucked instrument, lower Texture by 3 dB to hear how this detector treats the wash. Attack uses the same detector in both versions. Lengthen Memory to average predictability over a longer interval.",
         "It compares each bin with the previous observation rotated by the recent phase advance. A rise in stereo energy selects Attack. Predictability divides the rest between Body and Texture. Both channels receive the same gains on the original spectrum. Neutral levels return the input delayed by one analysis window.",
     ),
     Entry::extension(
@@ -44,7 +44,7 @@ pub static MANUAL: &[Entry] = &[
         "texture_kalman",
         "Filter",
         "Separates sustained sound, attacks and texture using a Kalman estimate of the next complex spectrum.",
-        "Start with all three levels at 0 dB. On a drum room or a plucked instrument, raise Attack by 2 dB. Lower Texture to soften the wash. Lengthen Memory to average predictability over a longer interval.",
+        "Start with all three levels at 0 dB. On a drum room or a plucked instrument, lower Texture by 3 dB to hear how this detector treats the wash. Attack uses the same detector in both versions. Lengthen Memory to average predictability over a longer interval.",
         "It predicts each bin from a complex state and updates its uncertainty after measuring the prediction error. A rise in stereo energy selects Attack. Predictability divides the rest between Body and Texture. Both channels receive the same gains on the original spectrum. Neutral levels return the input delayed by one analysis window.",
     ),
 ];

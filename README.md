@@ -23,21 +23,47 @@ Texture and a steady hiss can contribute to Body.
 
 Both versions share a stereo gain per frequency bin. At unity the output is
 the exact input delayed by one window, 1,024 samples at 48 kHz. Account for
-this delay in parallel signals. The comparison is experimental.
+this delay in parallel signals. Changing Attack alone sounds the same in
+both versions because they share the onset detector. Give Body and Texture
+different gains to hear the difference.
+
+Start with **TexturePhase**. It came closer to the desired edit on three of
+four held-out mixtures. TextureKalman had a slight edge on steady upper
+partials and used more CPU. See the [measurements](texture/README.md) and
+[compare both with Chris’s original Kalman and Stonefire](listening/README.md).
 
 ## Build
 
-Use the pinned toolchain with rustup. Cargo fetches the shared DSP and host
-crates at the revision recorded in [Cargo.toml](Cargo.toml).
+Download the numbered source archive from
+[Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases)
+or clone this repository. Use rustup and a native toolchain. Cargo fetches
+the shared DSP and host crates at the revision in [Cargo.toml](Cargo.toml).
+On Linux, install `lilv-utils` to verify LV2 packages.
 
 ```sh
-cargo xtask check
-cargo xtask test
-cargo build --locked --release -p rs-texture-phase -p rs-texture-kalman --features clap
+cargo xtask package all
+cargo xtask verify all
 ```
+
+Find the staged plug-ins and archives under `dist/`. Select `clap` or `vst3`
+on all three platforms, `au` on macOS or `lv2` on Linux in place of `all`
+for a single format. For a second build use a fresh `--out DIRECTORY`.
+Follow the [installation and migration guide](INSTALL.txt) for existing
+projects, especially those using the suite’s AUv3 or Rack bundle.
+
+## Use in Consolidated
+
+[rsAirwindowsConsolidated](https://github.com/robhanlon22/rsAirwindowsConsolidated)
+keeps Plus off by default. In that repository, use the `plus` feature or
+run `cargo xtask-plus package` to include all five processors. The two
+builds share host IDs. Install one at a time.
+
+## Develop
 
 Use the `airwindows-plus` crate for direct Rust processing. Its `entries()`
 and `find()` use the suite's descriptor and processor types. Opt into its
 `manual` feature for the corresponding offline directory.
 
-See [installation and migration](INSTALL.txt) and [credits](THIRD_PARTY.md).
+[Contributing](CONTRIBUTING.md) · [Validation](VALIDATION.md) ·
+[Sync skill](.agents/skills/airwindows-plus-sync/SKILL.md) ·
+[Changes](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
