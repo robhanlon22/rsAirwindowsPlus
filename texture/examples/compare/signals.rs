@@ -14,6 +14,10 @@ pub(super) enum Scene {
     Sweep,
     Bursts,
     Dense,
+    Decay,
+    Crossing,
+    Partials,
+    Changing,
 }
 
 pub(super) const SCENES: [Scene; 7] = [
@@ -24,6 +28,13 @@ pub(super) const SCENES: [Scene; 7] = [
     Scene::Sweep,
     Scene::Bursts,
     Scene::Dense,
+];
+
+pub(super) const HELD_OUT: [Scene; 4] = [
+    Scene::Decay,
+    Scene::Crossing,
+    Scene::Partials,
+    Scene::Changing,
 ];
 
 pub(super) struct Parts([Frame; 3]);
@@ -62,9 +73,37 @@ pub(super) fn generate(scene: Scene, seed: u32) -> Vec<Parts> {
             Scene::Vibrato => [wobble, 0.7 * wobble],
             Scene::Sweep => [glide, 0.7 * glide],
             Scene::Dense => [sine + wobble + glide, beat - wobble + 0.7 * glide],
+            Scene::Decay => {
+                let envelope = (-(t % 0.217) / 0.060).exp();
+                let x = (TAU * 726. * t).sin() * envelope;
+                [x, -0.4 * x]
+            }
+            Scene::Crossing => {
+                let a = (TAU * (140. + 400. * t) * t).sin();
+                let b = (TAU * (1740. - 400. * t) * t).sin();
+                [a + 0.4 * b, 0.6 * a + b]
+            }
+            Scene::Partials => {
+                let a = (TAU * 2137. * t).sin();
+                let b = (TAU * 4274. * t).sin();
+                [a + b, a - 0.6 * b]
+            }
+            Scene::Changing => {
+                let depth = 1.8 + 1.4 * (TAU * 1.7 * t).sin();
+                let x = (TAU * 269. * t + depth * (TAU * 6.83 * t).sin()).sin();
+                [0.8 * x, x]
+            }
         };
         let mut texture = [random(), random()];
-        if matches!(scene, Scene::Colored | Scene::Dense) {
+        if matches!(
+            scene,
+            Scene::Colored
+                | Scene::Dense
+                | Scene::Decay
+                | Scene::Crossing
+                | Scene::Partials
+                | Scene::Changing
+        ) {
             for pole in &mut poles {
                 for (x, state) in texture.iter_mut().zip(pole) {
                     *state += alpha * (*x - *state);

@@ -74,6 +74,8 @@ pub(super) struct Bin {
     cross: Complex64,
     estimate: Stereo,
     variance: f64,
+    observation_noise: f64,
+    innovation_power: f64,
     envelope: f64,
     attack: f64,
     evidence: Evidence,
@@ -96,10 +98,12 @@ impl Bin {
     // has unit magnitude, so it preserves the previous covariance.
     fn kalman_gain(&mut self, time: &Smoothing) -> f64 {
         let power = self.evidence.power;
-        let prior = self.variance + time.drift * power;
-        // Use the preceding noise estimate as observation variance, with a
-        // floor for model mismatch. Neither Q nor R sees this frame yet.
-        let observed = self.evidence.noise.clamp(0.05 * power, power);
+        // Estimate R from single-step phase errors. If the Kalman predictor
+        // has extra error (e.g. when pitch bends), match the lagged innovation
+        // covariance S ≈ P⁻ + R by raising the process variance. Keep the
+        // nominal drift as a lower bound. Neither term sees this frame yet.
+        let observed = self.observation_noise.clamp(0.05 * power, power);
+        let prior = (self.variance + time.drift * power).max(self.innovation_power - observed);
         let gain = prior / (prior + observed);
         let retain = 1.0 - gain;
         self.variance = retain * retain * prior + gain * gain * observed;
@@ -121,11 +125,26 @@ impl Bin {
             let rotation = self.cross / strength.sqrt();
             let predicted = self.estimate.map(|z| z * rotation);
             let error = [x[0] - predicted[0], x[1] - predicted[1]];
+            let error_power = energy(error);
             let gain = match detector {
                 Detector::Phase => 1.0,
-                Detector::Kalman => self.kalman_gain(time),
+                Detector::Kalman => {
+                    let gain = self.kalman_gain(time);
+                    let single = [
+                        x[0] - self.last[0] * rotation,
+                        x[1] - self.last[1] * rotation,
+                    ];
+                    let observed = energy(single) * noise_factor(1.);
+                    self.observation_noise = release(
+                        self.observation_noise + time.memory * (observed - self.observation_noise),
+                    );
+                    self.innovation_power = release(
+                        self.innovation_power + time.memory * (error_power - self.innovation_power),
+                    );
+                    gain
+                }
             };
-            let noise = energy(error) * noise_factor(gain);
+            let noise = error_power * noise_factor(gain);
             self.evidence.noise =
                 release(self.evidence.noise + time.memory * (noise - self.evidence.noise));
             self.evidence.power += time.memory * (power - self.evidence.power);
@@ -140,6 +159,8 @@ impl Bin {
             // Wait for two observations before trusting a phase advance.
             self.estimate = x;
             self.variance = power;
+            self.observation_noise = power;
+            self.innovation_power = power;
             self.evidence.power = power;
             self.evidence.noise = power;
         }

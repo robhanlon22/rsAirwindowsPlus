@@ -11,11 +11,12 @@ use std::{
 
 #[path = "compare/signals.rs"]
 mod signals;
-use signals::{SCENES, Scene, generate};
+use signals::{HELD_OUT, SCENES, Scene, generate};
 
 const RATE: usize = 48_000;
 const BLOCK: usize = 64;
 const SEEDS: [u32; 3] = [41, 7429, 19201];
+const HELD_OUT_SEEDS: [u32; 3] = [81799, 22619, 42977];
 const MODELS: [Detector; 2] = [Detector::Phase, Detector::Kalman];
 const DRY: [f64; 3] = [1.; 3];
 const BODY: [f64; 3] = [1., 0., 0.];
@@ -36,10 +37,10 @@ fn db(a: f64, b: f64) -> f64 {
 
 // Rows are the requested edit and the Body solo. Columns are the dry
 // reference error and the errors remaining in each detector's output.
-fn errors(scene: Scene) -> [[f64; 3]; 2] {
+fn errors(scene: Scene, seeds: [u32; 3]) -> [[f64; 3]; 2] {
     let mut totals = [[0.; 3]; 2];
     let delay = latency_frames(RATE as f64) as usize;
-    for seed in SEEDS {
+    for seed in seeds {
         let data = generate(scene, seed);
         for (total, gains) in totals.iter_mut().zip([EDIT, BODY]) {
             let mut models = MODELS.map(|m| Texture::new(RATE as f64, m));
@@ -59,13 +60,13 @@ fn errors(scene: Scene) -> [[f64; 3]; 2] {
     totals
 }
 
-fn scores() {
+fn scores(scenes: &[Scene], seeds: [u32; 3]) {
     println!("Error reduction vs dry, dB, higher is better. K-P is the Kalman advantage.");
     println!("             Edit Phase    Kalman      K-P     Body Phase    Kalman      K-P");
-    for scene in SCENES {
+    for &scene in scenes {
         let label = format!("{scene:?}");
         print!("{label:12}");
-        for [dry, p, k] in errors(scene) {
+        for [dry, p, k] in errors(scene, seeds) {
             print!(
                 "    {:7.2}   {:7.2}   {:+6.2}  ",
                 db(dry, p),
@@ -147,18 +148,11 @@ fn trial(model: Detector, rate: usize, input: &[Frame]) -> [f64; 2] {
     ]
 }
 
-fn timing() {
-    println!(
-        "Median of 9 alternating trials. 64-frame blocks containing an FFT have a separate p95."
-    );
-    let dense = generate(Scene::Dense, SEEDS[0]);
+fn timing(scene: Scene) {
+    println!("Timed {scene:?} input.");
+    let data = generate(scene, SEEDS[0]);
     for rate in [48_000, 96_000, 192_000] {
-        let input: Vec<_> = dense
-            .iter()
-            .cycle()
-            .take(rate)
-            .map(|s| s.mix(DRY))
-            .collect();
+        let input: Vec<_> = data.iter().cycle().take(rate).map(|s| s.mix(DRY)).collect();
         let mut results = [[[0.; 9]; 2]; 2];
         for round in 0..9 {
             for index in [round % 2, 1 - round % 2] {
@@ -181,7 +175,14 @@ fn timing() {
 }
 
 fn main() {
-    scores();
+    println!("Development set");
+    scores(&SCENES, SEEDS);
+    println!("Held-out set");
+    scores(&HELD_OUT, HELD_OUT_SEEDS);
     edges();
-    timing();
+    println!(
+        "Median of 9 alternating trials. 64-frame blocks containing an FFT have a separate p95."
+    );
+    timing(Scene::Steady);
+    timing(Scene::Dense);
 }
