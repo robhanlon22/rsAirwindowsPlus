@@ -19,16 +19,16 @@ atomic_refcell = "0.1"
 libloading = "0.8"
 lv2-sys = "2"
 # Keep this revision identical to Consolidated's for all shared types.
-airwindows-au = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-build = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-clap = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-host = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-lv2-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-manual = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-packaging = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-validation = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
-airwindows-vst3 = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c5e988356655d85dd80fea16e5498dd403f30452" }
+airwindows-au = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-build = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-clap = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-host = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-lv2-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-manual = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-packaging = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-validation = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
+airwindows-vst3 = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
 
 [profile.dev]
 debug = 0
