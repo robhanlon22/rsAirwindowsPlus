@@ -1,0 +1,47 @@
+rsAirwindowsPlus 0
+==================
+
+Plus is a separate collection of independent variants and experiments.
+It does not replace the upstream processors in rsAirwindows.
+
+Install individual plug-ins
+---------------------------
+
+Build with cargo xtask package all from this source folder. The files in
+dist/ are ready to test with cargo xtask verify all. Install the whole
+plug-in file or bundle, keeping the directory structure inside it.
+
+Linux
+  Copy the .clap files to ~/.clap and the .vst3 bundles to ~/.vst3.
+  Copy dist/lv2/rsAirwindowsPlus.lv2 to ~/.lv2. This LV2 bundle uses
+  host controls and has no custom editor.
+
+macOS
+  Use ~/Library/Audio/Plug-Ins/CLAP for .clap, VST3 for .vst3 and
+  Components for AUv2 .component bundles under the same Plug-Ins folder.
+  Local builds use ad hoc signing.
+
+Windows
+  Copy the .clap files to the CLAP folder under Common Files and the
+  .vst3 bundles to VST3 there, or use your host's scan directories.
+
+Moving existing projects
+------------------------
+
+rsClipOnly3Mod, rsMadoggy and rsSlew4Mod keep their original effect IDs,
+controls and settings. Back up the old plug-ins first. Use one copy of
+each effect in a given format and rescan after replacing it. A different
+plug-in format or Consolidated cannot automatically replace an individual
+instance in a host project.
+
+The Plus LV2 bundle can run beside rsAirwindows.lv2 from v694 onward.
+An older suite LV2 bundle exposes the same three effect URIs. Avoid
+loading both copies. For individual AUv3 and Rack sessions keep the old
+v693 suite package. Those shared bundles are not shipped by Plus.
+
+For a project built with a previous version of Consolidated, use its plus
+feature to restore the moved processors. Retain the older build until you
+have verified recall. Run cargo xtask-plus package in Consolidated.
+
+Stop playback before changing Madoggy oversampling. Allow the host to
+recalculate latency. Monitor at a low level when increasing drive.

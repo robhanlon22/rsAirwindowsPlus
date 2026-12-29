@@ -1,0 +1,55 @@
+name: Native
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install LV2 validation tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lilv-utils lv2-dev sordi
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - name: Stamp this disposable checkout
+        run: cargo xtask release --stamp
+      - name: Check platform-specific code
+        if: runner.os != 'Linux'
+        run: cargo xtask check
+      - run: cargo xtask test
+      - run: cargo xtask package all
+      - run: cargo xtask verify all
+      - name: Check the transferred effects through the packaged VST3s
+        env:
+          RSAIRWINDOWS_BUNDLES: ${{ github.workspace }}/dist
+        run: cargo test --locked --release -p airwindows-plus --test variants -- --ignored
+      - name: Validate LV2 metadata
+        if: runner.os == 'Linux'
+        run: lv2_validate "$PWD"/dist/lv2/rsAirwindowsPlus.lv2/*.ttl
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: dist/rsAirwindowsPlus-*.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,97 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  codeql:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: github/gh-actions-lock@verify/v0.5.1
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - name: Check suite pins and exercise the sync inventory
+        run: |
+          python3 -B .agents/skills/airwindows-plus-sync/scripts/upstream_delta.py --pin
+          python3 -B -m unittest discover -s .agents/skills/airwindows-plus-sync/scripts
+      - run: cargo xtask check
+      - run: cargo test --locked -p airwindows-plus
+      - run: cargo doc --locked --workspace --all-features --no-deps
+      - name: Rehearse the source release
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: cargo xtask release
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    uses: ./.github/workflows/native.yml
+    with:
+      os: ${{ matrix.os }}
+
+  # As in the suite, report macOS independently of the required check.
+  macos:
+    uses: ./.github/workflows/native.yml
+    with:
+      os: macos-15
+
+  verify:
+    needs: [checks, native]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the checks and both native builds
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          NATIVE: ${{ needs.native.result }}
+        run: '[[ "$CHECKS" == success && "$NATIVE" == success ]]'
+
+  release:
+    needs: [verify, codeql]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: source-releases
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Publish the tested revision and its numbered source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: cargo xtask release --publish
