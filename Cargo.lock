@@ -90,7 +90,7 @@ dependencies = [
  "airwindows-packaging",
  "clack-extensions",
  "clack-host",
- "libloading",
+ "libloading 0.8.9",
  "objc2-audio-toolbox",
  "objc2-core-audio-types",
  "objc2-core-foundation",
@@ -102,7 +102,7 @@ name = "airwindows-host-kit"
 version = "0.0.0"
 source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
- "libloading",
+ "libloading 0.8.9",
  "vst3",
 ]
 
@@ -165,7 +165,7 @@ dependencies = [
  "airwindows-plus",
  "allocation-counter",
  "atomic_refcell",
- "libloading",
+ "libloading 0.9.1",
  "lv2-sys",
 ]
 
@@ -358,7 +358,7 @@ checksum = "103a00f784a6477d82dc4580ea125e875074729c2703ccb29e5e9fb40bea5308"
 dependencies = [
  "clack-common",
  "clap-sys",
- "libloading",
+ "libloading 0.8.9",
  "objc2-foundation",
 ]
 
@@ -558,6 +558,16 @@ name = "libloading"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
+dependencies = [
+ "cfg-if",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "libloading"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10"
 dependencies = [
  "cfg-if",
  "windows-link 0.2.1",
