@@ -1,0 +1,32 @@
+[package]
+name = "airwindows-plus-lv2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Headless Linux LV2 bundle for rsAirwindowsPlus"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "lv2_manifest"
+path = "src/manifest.rs"
+
+[dependencies]
+airwindows-dsp.workspace = true
+airwindows-plus.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+airwindows-lv2-core.workspace = true
+atomic_refcell.workspace = true
+lv2-sys.workspace = true
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+allocation-counter.workspace = true
+libloading.workspace = true
+
+[lints]
+workspace = true
