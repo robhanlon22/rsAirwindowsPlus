@@ -6,6 +6,10 @@
 #![forbid(unsafe_code)]
 // The standalone crates run their own plugin! tests. The registry has integration tests.
 #![cfg(not(test))]
+#![expect(
+    clippy::duplicate_mod,
+    reason = "the two standalone plug-ins share one adapter instantiated with different detector constants"
+)]
 
 pub use airwindows_dsp::{
     Descriptor,
