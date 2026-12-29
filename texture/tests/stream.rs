@@ -222,3 +222,77 @@ fn the_two_priors_produce_distinct_output() {
     }
     assert!(peak > 0.01, "{peak}");
 }
+
+#[test]
+fn fading_material_tracks_level_and_then_flushes() {
+    let stop = 24_000;
+    let delay = latency_frames(RATE) as usize;
+    let scale = 1. / 65_536.;
+    for model in DETECTORS {
+        let mut normal = Texture::new(RATE, model);
+        let mut quiet = Texture::new(RATE, model);
+        for i in 0..stop + 3 * delay {
+            // Cross the detector floor after a long decay, then stop entirely.
+            let amplitude = if i < stop {
+                10.0_f64.powf(-30. * i as f64 / stop as f64)
+            } else {
+                0.
+            };
+            let x = stimulus(i).map(|sample| sample * amplitude);
+            let a = normal.process(x, MEMORY, EDIT);
+            let b = quiet.process(x.map(|s| s * scale), MEMORY, EDIT);
+            close(a, b.map(|s| s / scale));
+            if i >= stop + 2 * delay {
+                assert_eq!(a, [0.; 2]);
+                assert_eq!(b, [0.; 2]);
+            }
+        }
+    }
+}
+
+#[test]
+fn attack_only_edits_match_across_detectors() {
+    let [mut phase, mut kalman] = DETECTORS.map(|d| Texture::new(RATE, d));
+    for i in 0..8192 {
+        let gains = if i < 3000 { SOLO[1] } else { [1.0, 1.8, 1.] };
+        let edit = |p: &mut Texture| p.process(stimulus(i), MEMORY, gains);
+        assert_eq!(edit(&mut phase), edit(&mut kalman));
+    }
+}
+
+#[test]
+fn octave_rate_changes_keep_the_response_in_physical_time() {
+    fn material(t: f64) -> [f64; 2] {
+        let onset = 1. - (-t * 100.).exp();
+        [
+            onset * (TAU * (350. + 430. * t) * t).sin(),
+            onset * (TAU * 413. * t).cos(),
+        ]
+    }
+    for rate in [44_100., 48_000.] {
+        for model in DETECTORS {
+            let mut low = Texture::new(rate, model);
+            let mut high = Texture::new(rate * 4., model);
+            let mut error = 0.;
+            let mut energy = 0.;
+            for i in 0..8192 {
+                let t = f64::from(i) / rate;
+                let sample = material(t);
+                let a = low.process(sample, MEMORY, EDIT);
+                let b = high.process(sample, MEMORY, EDIT);
+                for j in 1..4 {
+                    high.process(material(t + f64::from(j) / (4. * rate)), MEMORY, EDIT);
+                }
+                for (x, y) in a.into_iter().zip(b) {
+                    error += (x - y).powi(2);
+                    energy += x * x;
+                }
+            }
+            assert!(
+                error / energy < 1e-8,
+                "{model:?} {rate} ratio {}",
+                error / energy
+            );
+        }
+    }
+}

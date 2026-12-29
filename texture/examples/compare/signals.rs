@@ -56,13 +56,13 @@ fn white(seed: u32) -> impl FnMut() -> f64 {
     }
 }
 
-pub(super) fn generate(scene: Scene, seed: u32) -> Vec<Parts> {
+pub(super) fn generate(scene: Scene, seed: u32, rate: usize) -> Vec<Parts> {
     let mut random = white(seed);
     let mut poles = [[0.; 2]; 4];
-    let alpha = 1. - (-TAU * 4000. / RATE as f64).exp();
-    let mut data = Vec::with_capacity(2 * RATE);
-    for n in 0..2 * RATE {
-        let t = n as f64 / RATE as f64;
+    let alpha = 1. - (-TAU * 4000. / rate as f64).exp();
+    let mut data = Vec::with_capacity(2 * rate);
+    for n in 0..2 * rate {
+        let t = n as f64 / rate as f64;
         let sine = (TAU * 443. * t).sin();
         let beat = (TAU * 459. * t).sin();
         let wobble = (TAU * 437. * t + 2. * (TAU * 5. * t).sin()).sin();
@@ -113,7 +113,8 @@ pub(super) fn generate(scene: Scene, seed: u32) -> Vec<Parts> {
         }
         let attack = if matches!(scene, Scene::Bursts | Scene::Dense) {
             // Deliberately not synchronized to the analysis hop.
-            let envelope = (-((n % 8011) as f64) / 128.).exp();
+            let elapsed = (n % (8011 * rate / RATE)) as f64 * RATE as f64 / rate as f64;
+            let envelope = (-elapsed / 128.).exp();
             [envelope * random(), envelope * random()]
         } else {
             [0.; 2]
