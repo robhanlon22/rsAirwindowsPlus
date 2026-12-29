@@ -25,7 +25,7 @@ impl Smoothing {
         // Scale the soft knee with the approximate noise deviation of
         // the smoother. Keep the original hard threshold on Kalman.
         let (phase_ms, knee) = match detector {
-            Detector::Phase => (12.0, 0.18 * memory.sqrt()),
+            Detector::Phase => (10.0, 0.18 * memory.sqrt()),
             Detector::Kalman => (16.0, 0.0),
         };
         Self {
@@ -88,7 +88,8 @@ pub(super) struct Bin {
     envelope: f64,
     attack: f64,
     continuity: f64,
-    // Scratch for one transform. No mask carries into the next hop.
+    // Only the local estimate carries over. The next two fields are
+    // scratch for the frequency fit, independent of the gain settings.
     predictable: f64,
     blend: f64,
     evidence: Evidence,
@@ -104,6 +105,21 @@ fn release(x: f64) -> f64 {
 
 fn release_complex(x: Complex64) -> Complex64 {
     Complex64::new(release(x.re), release(x.im))
+}
+
+// During an onset, a jump in level alone can bury the pitched decay in
+// Texture for the entire Memory interval. Rotation preserves the previous
+// norm, so the squared change in norm is the part of the prediction error
+// that even a perfectly aligned observation would produce. Ease out just
+// that part above twice the preceding envelope. Keep angular errors intact.
+fn phase_error(error: f64, power: f64, previous: f64, envelope: f64) -> f64 {
+    let threshold = 2.0 * envelope;
+    if power <= threshold {
+        return error;
+    }
+    let rise = 1.0 - threshold / power;
+    let level_change = power.sqrt() - previous.sqrt();
+    (error - rise.powi(2) * level_change.powi(2)).max(0.0)
 }
 
 impl Bin {
@@ -129,6 +145,7 @@ impl Bin {
             *self = Self::default();
             return;
         }
+        let previous_power = self.evidence.instant;
         self.evidence.instant = power;
         self.evidence.baseline = self.envelope;
         self.envelope += time.envelope * (power - self.envelope);
@@ -136,11 +153,19 @@ impl Bin {
         let strength = self.cross.norm_sqr();
         if strength > FLOOR * FLOOR {
             let rotation = self.cross / strength.sqrt();
-            let predicted = self.estimate.map(|z| z * rotation);
+            let prior = match detector {
+                Detector::Phase => self.last,
+                Detector::Kalman => self.estimate,
+            };
+            let predicted = prior.map(|z| z * rotation);
             let error = [x[0] - predicted[0], x[1] - predicted[1]];
             let error_power = energy(error);
-            let gain = match detector {
-                Detector::Phase => 1.0,
+            let noise = match detector {
+                Detector::Phase => {
+                    let residual =
+                        phase_error(error_power, power, previous_power, self.evidence.baseline);
+                    residual * noise_factor(1.0)
+                }
                 Detector::Kalman => {
                     let gain = self.kalman_gain(time);
                     let single = [
@@ -154,20 +179,16 @@ impl Bin {
                     self.innovation_power = release(
                         self.innovation_power + time.memory * (error_power - self.innovation_power),
                     );
-                    gain
+                    self.estimate = [
+                        release_complex(predicted[0] + error[0] * gain),
+                        release_complex(predicted[1] + error[1] * gain),
+                    ];
+                    error_power * noise_factor(gain)
                 }
             };
-            let noise = error_power * noise_factor(gain);
             self.evidence.noise =
                 release(self.evidence.noise + time.memory * (noise - self.evidence.noise));
             self.evidence.power += time.memory * (power - self.evidence.power);
-            self.estimate = match detector {
-                Detector::Phase => x,
-                Detector::Kalman => [
-                    release_complex(predicted[0] + error[0] * gain),
-                    release_complex(predicted[1] + error[1] * gain),
-                ],
-            };
         } else {
             // Wait for two observations before trusting a phase advance.
             self.estimate = x;
@@ -233,7 +254,8 @@ fn group_predictions(bins: &mut [Bin], hop_ms: f64) {
         let next = bins.get(k + 1).map_or(0.0, power);
         let lo = energy.min(next);
         let hi = energy.max(next);
-        let link = (2.0 + 0.5 * erb) * lo * lo / hi;
+        let similarity = release((lo / hi).powi(2));
+        let link = (6.0 + erb) * lo * similarity;
 
         // Eliminate this row of the tridiagonal system. Carry only
         // positive terms, avoiding cancellation at low signal levels.
@@ -296,7 +318,7 @@ mod tests {
     use super::{Bin, Complex64, Detector, Smoothing, group_predictions};
 
     #[test]
-    fn smoothing_shares_power_across_weak_bins_and_preserves_a_loud_neighbor() {
+    fn grouping_preserves_the_weighted_mean_and_isolates_a_loud_partial() {
         let mut bins = [Bin::default(); 16];
         for bin in &mut bins {
             bin.evidence.power = 1.0;
@@ -313,6 +335,15 @@ mod tests {
             .map(|b| b.evidence.power * b.predictable)
             .sum::<f64>();
         assert!((sum - 100.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn an_onset_discount_only_removes_level_error() {
+        // A unit phasor grows to three times its amplitude. Reversing
+        // its phase adds 12 to the squared error, even at full onset.
+        assert_eq!(super::phase_error(4., 9., 1., 0.), 0.);
+        assert_eq!(super::phase_error(16., 9., 1., 0.), 12.);
+        assert_eq!(super::phase_error(4., 9., 1., 4.5), 4.);
     }
 
     #[test]

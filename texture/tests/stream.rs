@@ -382,3 +382,25 @@ fn phase_limits_sidebands_on_nearby_sustained_tones() {
     let leakage = (total - tones) / tones;
     assert!(leakage < 0.0032, "sideband power ratio {leakage}");
 }
+
+#[test]
+fn phase_retains_the_same_history_when_leaving_neutral() {
+    // The frequency fit is skipped at equal Body and Texture gains. That
+    // shortcut must leave the next edit with the same history as an
+    // always-active fit, even when the switch falls inside an analysis hop.
+    let delay = latency_frames(RATE) as usize;
+    let change = 11 * delay + 83;
+    // The hop straddling the switch has different averaged controls.
+    // Its output window must finish before the two streams can match.
+    let compare_from = change.next_multiple_of(delay / 4) + delay;
+    let mut neutral = Texture::new(RATE, Detector::Phase);
+    let mut edited = Texture::new(RATE, Detector::Phase);
+    for i in 0..change + 4 * delay {
+        let gains = if i < change { [1.; 3] } else { ROUNDED };
+        let a = neutral.process(stimulus(i), 32., gains);
+        let b = edited.process(stimulus(i), 32., ROUNDED);
+        if i >= compare_from {
+            assert_eq!(a, b);
+        }
+    }
+}
