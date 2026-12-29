@@ -81,6 +81,16 @@ pub(super) struct Bin {
 
 const FLOOR: f64 = 1e-40;
 
+// A perfectly steady input can leave the energy nonzero while the attack,
+// innovation or one component of a phasor decays indefinitely.
+fn release(x: f64) -> f64 {
+    if x.abs() < FLOOR * FLOOR { 0.0 } else { x }
+}
+
+fn release_complex(x: Complex64) -> Complex64 {
+    Complex64::new(release(x.re), release(x.im))
+}
+
 impl Bin {
     // Both channels have the same scalar Kalman gain. The phase transition
     // has unit magnitude, so it preserves the previous covariance.
@@ -116,13 +126,14 @@ impl Bin {
                 Detector::Kalman => self.kalman_gain(time),
             };
             let noise = energy(error) * noise_factor(gain);
-            self.evidence.noise += time.memory * (noise - self.evidence.noise);
+            self.evidence.noise =
+                release(self.evidence.noise + time.memory * (noise - self.evidence.noise));
             self.evidence.power += time.memory * (power - self.evidence.power);
             self.estimate = match detector {
                 Detector::Phase => x,
                 Detector::Kalman => [
-                    predicted[0] + error[0] * gain,
-                    predicted[1] + error[1] * gain,
+                    release_complex(predicted[0] + error[0] * gain),
+                    release_complex(predicted[1] + error[1] * gain),
                 ],
             };
         } else {
@@ -134,16 +145,16 @@ impl Bin {
         }
         // This frame's increment may only predict subsequent observations.
         let cross = x[0] * self.last[0].conj() + x[1] * self.last[1].conj();
-        self.cross += (cross - self.cross) * time.phase;
+        self.cross = release_complex(self.cross + (cross - self.cross) * time.phase);
         self.last = x;
     }
 
-    fn gain(&mut self, energy: Evidence, release: f64, [body, attack, texture]: [f64; 3]) -> f64 {
+    fn gain(&mut self, energy: Evidence, decay: f64, [body, attack, texture]: [f64; 3]) -> f64 {
         // The shared positive flux detector takes the first share of a
         // rising bin. Predictability divides the rest between Body and Texture.
         let reference = 2.0 * energy.baseline;
         let rise = (energy.instant - reference) / (energy.instant + reference + FLOOR);
-        self.attack = rise.max(self.attack * release);
+        self.attack = release(rise.max(self.attack * decay));
         let predictable = (1.0 - energy.noise / (energy.power + FLOOR)).clamp(0.0, 1.0);
         let steady = texture + predictable * (body - texture);
         steady + self.attack * (attack - steady)
@@ -178,6 +189,40 @@ pub(super) fn apply(
         // A real, symmetric gain preserves stereo phase and channel ratios.
         if k > 0 && k < size / 2 {
             spectrum[size - k] *= delta;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Bin, Complex64, Detector, Smoothing};
+
+    #[test]
+    fn a_reversed_phase_increment_is_an_error_in_both_models() {
+        let time = Smoothing::new(5., 85.);
+        for model in [Detector::Phase, Detector::Kalman] {
+            let mut bin = Bin::default();
+            for x in [Complex64::ONE, Complex64::I, Complex64::ONE] {
+                bin.observe([x, Complex64::ZERO], model, &time);
+            }
+            // A 90° advance predicted -1, the new observation was +1.
+            // Using this frame's increment would suppress this error entirely.
+            assert!(bin.evidence.noise > bin.evidence.power);
+        }
+    }
+
+    #[test]
+    fn stationary_bins_can_decay_to_zero_while_input_is_nonzero() {
+        let time = Smoothing::new(5., 85.);
+        for model in [Detector::Phase, Detector::Kalman] {
+            let mut bin = Bin::default();
+            for _ in 0..8192 {
+                bin.observe([Complex64::ONE; 2], model, &time);
+                bin.gain(bin.evidence, time.release, [1.; 3]);
+            }
+            assert_eq!(bin.attack, 0.);
+            assert_eq!(bin.evidence.noise, 0.);
+            assert!(bin.variance.is_finite() && bin.variance > 0.);
         }
     }
 }
