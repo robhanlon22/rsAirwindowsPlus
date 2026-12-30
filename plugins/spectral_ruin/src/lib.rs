@@ -4,7 +4,7 @@
 mod spectrum;
 
 use airwindows_dsp::{Kernel, Metadata, Parameter, Precision, ramp::Smoother};
-use spectrum::{Frame, Spectrum};
+use spectrum::{Frame, Grid, Spectrum};
 
 const LOW_HZ: f64 = 46.875;
 const PARAMS: &[Parameter; 4] = &[
@@ -23,7 +23,7 @@ fn tune(value: f64) -> f64 {
 airwindows_dsp::plugin!(
     stereo,
     State,
-    Metadata::stereo("SpectralRuin", PARAMS).with_tail(|rate| (rate / LOW_HZ).ceil() as u32)
+    Metadata::stereo("SpectralRuin", PARAMS).with_tail(Grid::tail)
 );
 
 #[derive(Default)]
@@ -48,7 +48,7 @@ fn blend(a: Frame, b: Frame, mix: f64) -> Frame {
 }
 
 impl State {
-    fn tick(&mut self, dry: Frame, target: usize, fade: usize) -> Frame {
+    fn tick(&mut self, dry: Frame, target: Grid, fade: usize) -> Frame {
         let drive = self.drive.advance();
         let ruin = self.ruin.advance();
         let wet = self.wet.advance();
@@ -65,14 +65,14 @@ impl State {
 
         // Warm a second transform on live input. Finish any fade already
         // under way before taking the latest target from a dense Tune sweep.
-        if self.transition == 0 && target != self.current.len {
+        if self.transition == 0 && target != self.current.grid {
             self.next.start(target);
-            self.transition = self.next.len + fade;
+            self.transition = target.period() + fade;
         }
         if self.transition > fade {
             self.next.warm(input);
             self.transition -= 1;
-        } else if self.transition == fade && target == self.current.len {
+        } else if self.transition == fade && target == self.current.grid {
             // Wait until the fade boundary before canceling. Even sample-rate
             // modulation can only start a new window once per turn.
             self.transition = 0;
@@ -103,7 +103,7 @@ impl Kernel<4> for State {
         left: &mut [f64],
         right: &mut [f64],
     ) {
-        let target = (rate / tune(f64::from(tuning))).round() as usize;
+        let target = Grid::new(rate, tune(f64::from(tuning)));
         let fade = (rate * 0.003).round() as usize;
         let ramp = if self.rate != rate {
             self.current.start(target);

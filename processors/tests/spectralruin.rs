@@ -74,35 +74,66 @@ fn driven_prototype_matches_fresh_stereo_dfts_at_both_precisions() {
 
 #[test]
 fn bin_centers_collapse_while_half_bin_tones_survive() -> Result<(), Error> {
-    for (rate, tune, n) in [
-        (8_000., 0.5, 43),
-        (44_100., 0.5, 235),
-        (48_000., 0.5, 256),
-        (48_000., 0., 1024),
-        (96_000., 0.75, 256),
-        (192_000., 1., 256),
+    for (rate, tune, period, bins) in [
+        (8_000., 0.5, 43, 43),
+        (44_100., 0.5, 235, 235),
+        (48_000., 0.5, 256, 256),
+        (48_000., 0., 1024, 512),
+        (96_000., 0.75, 256, 256),
+        (192_000., 1., 256, 128),
     ] {
         let mut fx = entry().prepare(rate, Mode::Clean)?;
         for bin in [2., 2.5] {
             fx.reset();
             let mut energy = 0.;
-            for i in 0..3 * n {
-                let x = (TAU * bin * f64::from(i) / f64::from(n)).cos();
+            for i in 0..3 * period {
+                let x = (TAU * bin * f64::from(i) / f64::from(period)).cos();
                 let [l, r] = fx.process_frame([x, -x], Controls::Shared(&[0., tune, 0., 1.]))?;
                 assert_eq!(l, -r);
-                if i >= n {
+                if i >= period {
                     energy += l * l;
                 }
             }
-            // Two complete windows of either input tone have energy N.
-            let gain = (energy / f64::from(n)).sqrt();
+            // Two periods of either input have energy equal to the period.
+            // Clipping limits each lane to two coefficients of magnitude 1.
+            let gain = (energy / f64::from(period)).sqrt();
             if bin == 2. {
                 assert!(
-                    (gain - 2. / f64::from(n)).abs() < 1e-10,
+                    (gain - 2. / f64::from(bins)).abs() < 1e-10,
                     "{rate} Hz: {gain}"
                 );
             } else {
                 assert!((0.68..0.73).contains(&gain), "{rate} Hz: {gain}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn long_windows_match_independent_interleaved_transforms() -> Result<(), Error> {
+    // Compare each lane with an ordinary single-window processor at 48 kHz.
+    // Include a partial final turn so any discarded or duplicated frame shows.
+    for (rate, tune, lanes, bins, reference_tune) in [
+        (48_000., 0., 2, 512, 0.25),
+        (96_000., 0.25, 4, 256, 0.5),
+        (192_000., 0., 32, 128, 0.75),
+    ] {
+        let input = signal(2 * lanes * bins + 31);
+        let (mut left, mut right): (Vec<_>, Vec<_>) = input.iter().map(|&[l, r]| (l, r)).unzip();
+        let mut fx = entry().prepare(rate, Mode::Plugin)?;
+        fx.process(
+            Controls::Shared(&[1., tune, 0.75, 1.]),
+            &mut left,
+            &mut right,
+        )?;
+        let mut reference = entry().prepare(48_000., Mode::Clean)?;
+        for lane in 0..lanes {
+            reference.reset();
+            for i in (lane..input.len()).step_by(lanes) {
+                let expected = reference
+                    .process_frame(input[i], Controls::Shared(&[1., reference_tune, 0.75, 1.]))?;
+                assert_eq!([left[i], right[i]], expected, "{rate} Hz, frame {i}");
             }
         }
     }
