@@ -13,15 +13,23 @@ listening guides, setup instructions and notes for older projects.
 | rsSlew4Mod | Soften fast changes while keeping the dry signal on the same clock. |
 | rsTexturePhase | Divide the spectrum by phase continuity and rising energy. |
 | rsTextureKalman | Use a covariance-tracking predictor with the same windows and controls. |
-| rsSpectralRuin | Sweep Tune to hear different harmonics fall away as a bass note plays. |
+| rsSpectralRuin | Turn up Ruin on a drum loop. Use Restore to bring back the pitch of the kick. |
 
 ## Crush a drum loop
 
-Turn down your monitors first. At 48 kHz, leave **Tune** at 187.5 Hz,
-**Ruin** at 0% and **Dry/Wet** at 100%. Raise **Drive** slowly to the
-top of its range. Match bypass with a trim after the effect. Listen to
-the first few milliseconds of a kick and to what happens to the bass
-behind it. Turn up **Ruin** to fold the peaks and then shift their phase.
+Turn down your monitors first. Loop a break with a snare roll and a
+low kick. Leave **Tune** at 187.5 Hz and **Dry/Wet** at 100%. Raise
+**Drive** slowly to the top of its range, then turn **Ruin** all the
+way up. Match bypass with a trim after the effect.
+
+Leave **Restore** at 100%. Start with **Link** at 0% and listen for
+each hit in the roll. Turn it up to hear more of the noise between
+hits. The default is 36%. Check your monitoring level before lowering
+**Restore**. For the original driven sound, set **Ruin** and **Restore**
+to 0%.
+
+If you used SpectralRuin in v5 or v6, [check your saved settings](docs/manual/index.md#sessions)
+before upgrading. The plug-in now has six controls.
 
 The [sliding transform](docs/manual/developers.md) uses the current
 sample and its history. There’s no lookahead or added delay. The sound

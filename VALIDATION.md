@@ -80,7 +80,7 @@ Run the [independent transform checks](processors/tests/spectralruin.rs) and
 time one stereo instance on your computer.
 
 ```sh
-cargo test --locked -p airwindows-plus --test spectralruin
+cargo test --locked -p airwindows-plus --test spectralruin --test restoration
 cargo run --locked --release -p airwindows-plus --example time_spectralruin
 ```
 
@@ -93,9 +93,23 @@ overload recovery, allocation and the host’s reported tail.
 
 For v5, three stereo excerpts at 48 kHz compared the original driven
 prototype with the release kernel. All 1,153,536 channel samples matched
-before listening trims. Use normalized controls `[1, 0.5, 0, 1]`. The
+before listening trims. Use `[1, 0.5, 0, 1, 0, 0.36]` in v7. The
 listening examples had about 14 dB of attenuation after the effect.
 The processor applies no matching trim.
+
+For v7, six four-second excerpts at 48 kHz matched the driven v5
+output with **Restore** at 0%. At 100% the same excerpts matched
+the v6 `signed` example at **Link** settings of 0%, 36% and 100%.
+The host stores a single-precision setting. Giving the example the
+same setting produced identical samples. With 0.36 in double precision
+the largest absolute difference was below 5.1 × 10⁻⁹.
+
+The [restoration tests](processors/tests/restoration.rs) keep short
+references from v6 and measure the correlation with a 70 Hz note
+under stereo noise at full **Ruin**. They also compare each sample
+during automation with three continuously running processors. Checks
+for zero latency, overload recovery and tail length cover project
+rates from 8 to 192 kHz.
 
 Longer windows interleave independent transforms. At 192 kHz the lowest
 **Tune** setting uses 32 transforms of 128 samples each. The regression
@@ -103,7 +117,7 @@ compares every frame with its own lower-rate reference, including a
 partial final window. The [developer guide](docs/manual/developers.md)
 explains the audible tradeoff.
 
-These measurements give the median elapsed time as a percentage of the
+The v5 measurements give the median elapsed time as a percentage of the
 audio duration for three runs of about one second on an AMD EPYC 9V74
 virtual machine with Rust 1.101.0. Each callback processes 256 frames.
 The first callback is excluded. **Drive** and **Dry/Wet** are at maximum.
@@ -113,6 +127,17 @@ The first callback is excluded. **Drive** and **Dry/Wet** are at maximum.
 | 48 kHz | 6.8% | 13.8% | 28.1% | 33.3% |
 | 96 kHz | 13.6% | 30.1% | 30.0% | 32.3% |
 | 192 kHz | 13.2% | 26.0% | 35.7% | 33.9% |
+
+The v7 runs use the same timing procedure. **Link** stays at 36%.
+The first two columns of results have **Restore** at 0%. The other
+three have it at 100%. Both sets of envelopes keep running at either
+end of the control.
+
+| Project rate | Original crush | Original full Ruin | Restored full Ruin | Restored at 46.875 Hz | Restored sweep |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 48 kHz | 9.2% | 16.0% | 13.9% | 26.5% | 28.2% |
+| 96 kHz | 14.2% | 28.4% | 30.6% | 38.3% | 31.0% |
+| 192 kHz | 20.1% | 29.3% | 30.6% | 33.5% | 43.8% |
 
 The sweep changes **Tune** between 46.875 and about 53.85 Hz once per
 block. It includes the work of filling and crossfading a second window.

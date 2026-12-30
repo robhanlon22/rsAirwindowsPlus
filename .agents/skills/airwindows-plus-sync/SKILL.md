@@ -67,7 +67,9 @@ requires recording its new revision and rerunning both references on the same
 signals. Preserve previous measurements with their original revision.
 
 SpectralRuin is an original Plus processor inspired by Meltdown. Check
-the driven sound at 48 kHz with normalized settings `[1, 0.5, 0, 1]`.
+the original driven sound at 48 kHz with normalized settings
+`[1, 0.5, 0, 1, 0, 0.36]`. For signed bass, use `[1, 0.5, 1, 1, 1, 0.36]`.
+Run the restoration tests for Link automation and the v6 reference.
 Changing callback size must leave the sliding transform unchanged. Keep
 the direct processor at the graph rate to preserve zero added latency.
 

@@ -18,10 +18,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let params = args
         .map(|s| s.parse::<f32>())
         .collect::<Result<Vec<_>, _>>()?;
-    if params.len() != 4 || params.iter().any(|p| !(0.0..=1.0).contains(p)) {
-        return Err("expected four normalized settings".into());
-    }
     let desc = find(&name).ok_or("missing processor")?.descriptor();
+    if params.len() != desc.params.len() || params.iter().any(|p| !(0.0..=1.0).contains(p)) {
+        return Err(format!("expected {} normalized settings", desc.params.len()).into());
+    }
     let mut effect = (desc.activate)(RATE);
     let skip = desc.latency_at(RATE) as usize;
     audio::stream(skip, |left, right| {

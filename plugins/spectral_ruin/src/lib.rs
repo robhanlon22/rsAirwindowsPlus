@@ -1,29 +1,38 @@
 //! Stereo spectral distortion with a causal sliding DFT.
 #![forbid(unsafe_code)]
 
+mod restore;
 mod spectrum;
 
 use airwindows_dsp::{Kernel, Metadata, Parameter, Precision, ramp::Smoother};
 use spectrum::{Frame, Grid, Spectrum};
 
 const LOW_HZ: f64 = 46.875;
-const PARAMS: &[Parameter; 4] = &[
+const PARAMS: &[Parameter; 6] = &[
     Parameter::new("Drive", 0.)
         .linear(0., 120. * std::f64::consts::LOG10_2)
         .unit("dB"),
     Parameter::new("Tune", 0.5).curve(tune).unit("Hz"),
     Parameter::percent("Ruin", 0.),
     Parameter::percent("Dry/Wet", 1.),
+    Parameter::percent("Restore", 1.),
+    Parameter::percent("Link", 0.36),
 ];
 
 fn tune(value: f64) -> f64 {
     LOW_HZ * (4. * value).exp2()
 }
 
+// Allow the slowest crossover (110 Hz) to decay below the filter's
+// 1e-30 state floor after the last sample leaves the longest DFT.
+fn tail(rate: f64) -> u32 {
+    Grid::tail(rate) + (0.2 * rate).ceil() as u32
+}
+
 airwindows_dsp::plugin!(
     stereo,
     State,
-    Metadata::stereo("SpectralRuin", PARAMS).with_tail(Grid::tail)
+    Metadata::stereo("SpectralRuin", PARAMS).with_tail(tail)
 );
 
 #[derive(Default)]
@@ -35,6 +44,9 @@ struct State {
     drive: Smoother,
     ruin: Smoother,
     wet: Smoother,
+    restore: Smoother,
+    link: Smoother,
+    bands: restore::Processor,
 }
 
 fn blend(a: Frame, b: Frame, mix: f64) -> Frame {
@@ -84,11 +96,19 @@ impl State {
                 std::mem::swap(&mut self.current, &mut self.next);
             }
         }
-        blend(dry, output, wet)
+        // Keep the restoration detector warm through dry and unprocessed
+        // passages. Bound only its reference, preserving the dry path.
+        let reference = if peak > 4096. {
+            dry.map(|sample| sample * (4096. / peak))
+        } else {
+            dry
+        };
+        let restored = self.bands.tick(reference, output, self.link.advance());
+        blend(dry, blend(output, restored, self.restore.advance()), wet)
     }
 }
 
-impl Kernel<4> for State {
+impl Kernel<6> for State {
     fn reset(&mut self) {
         // The next nonempty call starts fresh at its loaded controls.
         self.rate = 0.;
@@ -99,7 +119,7 @@ impl Kernel<4> for State {
         &mut self,
         _: Precision,
         rate: f64,
-        &[drive, tuning, ruin, wet]: &[f32; 4],
+        &[drive, tuning, ruin, wet, restore, link]: &[f32; 6],
         left: &mut [f64],
         right: &mut [f64],
     ) {
@@ -107,6 +127,7 @@ impl Kernel<4> for State {
         let fade = (rate * 0.003).round() as usize;
         let ramp = if self.rate != rate {
             self.current.start(target);
+            self.bands = restore::Processor::new(rate, restore::Bass::Signed);
             self.transition = 0;
             self.rate = rate;
             0
@@ -116,6 +137,8 @@ impl Kernel<4> for State {
         self.drive.set((6. * f64::from(drive)).exp2(), ramp);
         self.ruin.set(f64::from(ruin), ramp);
         self.wet.set(f64::from(wet), ramp);
+        self.restore.set(f64::from(restore), ramp);
+        self.link.set(f64::from(link), ramp);
         for (l, r) in left.iter_mut().zip(right) {
             [*l, *r] = self.tick([*l, *r], target, fade);
         }

@@ -106,15 +106,22 @@ pub(super) struct Processor {
     bands: [Envelope; SPLITS.len()],
     top: Envelope,
     rise: f64,
-    link: f64,
     broad: Envelope,
     broad_rise: f64,
 }
 
+impl Default for Processor {
+    fn default() -> Self {
+        Self::new(48_000., Bass::Signed)
+    }
+}
+
 impl Processor {
-    pub(super) fn new(rate: f64, bass: Bass, link: f64) -> Self {
+    pub(super) fn new(rate: f64, bass: Bass) -> Self {
         Self {
-            splits: SPLITS.map(|hz| Lowpass::new(rate, hz)),
+            // The direct clean path can run at 8 kHz. Collapse unavailable
+            // upper regions to zero width, keeping every pole below Nyquist.
+            splits: SPLITS.map(|hz| Lowpass::new(rate, hz.min(0.45 * rate))),
             bands: std::array::from_fn(|i| {
                 let mode = if i < BASS_BANDS { bass } else { Bass::Envelope };
                 // Give bass more time. The short treble window keeps hats crisp.
@@ -122,28 +129,24 @@ impl Processor {
                 Envelope::new(rate, seconds, mode)
             }),
             top: Envelope::new(rate, 0.00035, Bass::Envelope),
-            link,
             broad: Envelope::new(rate, 0.003, Bass::Envelope),
             broad_rise: 1.0 - (-1.0 / (rate * 0.0006)).exp(),
             rise: 1.0 - (-1.0 / (rate * 0.00012)).exp(),
         }
     }
 
-    pub(super) fn tick(&mut self, dry: [f64; 2], wet: [f64; 2]) -> [f64; 2] {
+    pub(super) fn tick(&mut self, dry: [f64; 2], wet: [f64; 2], link: f64) -> [f64; 2] {
         let input = [dry[0], dry[1], wet[0], wet[1]];
         let mut previous = [0.0; 4];
         let mut out = wet;
         let mut linked = wet;
         for (i, (split, band)) in self.splits.iter_mut().zip(&mut self.bands).enumerate() {
-            // The two bass bands are common to both paths. Replace just
-            // the upper five envelopes by one slower gain above 300 Hz.
-            if i == BASS_BANDS && self.link > 0.0 {
+            // Both paths share the two bass bands. Keep both sets of
+            // upper envelopes running, even at the ends of the Link knob.
+            if i == BASS_BANDS {
                 linked = out;
                 let upper = std::array::from_fn(|j| input[j] - previous[j]);
                 self.broad.apply(upper, self.broad_rise, &mut linked);
-                if self.link == 1.0 {
-                    return linked;
-                }
             }
             let low = split.process(input);
             let region = std::array::from_fn(|i| low[i] - previous[i]);
@@ -152,10 +155,12 @@ impl Processor {
         }
         let high = std::array::from_fn(|i| input[i] - previous[i]);
         self.top.apply(high, self.rise, &mut out);
-        if self.link == 0.0 {
+        if link == 0.0 {
             out
+        } else if link == 1.0 {
+            linked
         } else {
-            std::array::from_fn(|i| out[i] + self.link * (linked[i] - out[i]))
+            std::array::from_fn(|i| out[i] + link * (linked[i] - out[i]))
         }
     }
 }
@@ -168,41 +173,41 @@ mod tests {
     #[test]
     fn equal_signals_null_exactly_at_all_rates() {
         for rate in [44_100.0, 48_000.0, 96_000.0, 192_000.0] {
-            let mut p = Processor::new(rate, Bass::Envelope, 0.);
-            let mut signed = Processor::new(rate, Bass::Signed, 0.);
+            let mut p = Processor::new(rate, Bass::Envelope);
+            let mut signed = Processor::new(rate, Bass::Signed);
             for i in 0..4096 {
                 let t = f64::from(i) * TAU / rate;
                 let x = [(80.0 * t).cos(), (9800.0 * t).sin()];
-                assert_eq!(p.tick(x, x), x);
-                assert_eq!(signed.tick(x, x), x);
+                assert_eq!(p.tick(x, x, 0.), x);
+                assert_eq!(signed.tick(x, x, 0.36), x);
             }
         }
     }
 
     #[test]
     fn dry_signal_cannot_leak_or_create_unbounded_makeup() {
-        let mut p = Processor::new(48_000.0, Bass::Envelope, 0.);
+        let mut p = Processor::new(48_000.0, Bass::Envelope);
         for _ in 0..1024 {
-            assert_eq!(p.tick([1.0; 2], [0.0; 2]), [0.0; 2]);
+            assert_eq!(p.tick([1.0; 2], [0.0; 2], 0.), [0.0; 2]);
         }
-        let [left, right] = p.tick([1.0; 2], [1e-10, -5e-11]);
+        let [left, right] = p.tick([1.0; 2], [1e-10, -5e-11], 0.);
         assert!((0.0..=5.1e-10).contains(&left));
         assert_eq!(right, left * -0.5);
     }
 
     #[test]
     fn linking_only_crossfades_the_upper_correction() {
-        let mut separate = Processor::new(48_000., Bass::Signed, 0.);
-        let mut partial = Processor::new(48_000., Bass::Signed, 0.4);
-        let mut linked = Processor::new(48_000., Bass::Signed, 1.);
+        let mut separate = Processor::new(48_000., Bass::Signed);
+        let mut partial = Processor::new(48_000., Bass::Signed);
+        let mut linked = Processor::new(48_000., Bass::Signed);
         let mut difference = 0.;
         for i in 0..4096 {
             let t = f64::from(i) * TAU / 48_000.;
             let dry = [(75. * t).cos(), (1400. * t).sin()];
             let wet = [(2000. * t).cos(), (50. * t).sin()];
-            let a = separate.tick(dry, wet);
-            let b = linked.tick(dry, wet);
-            let c = partial.tick(dry, wet);
+            let a = separate.tick(dry, wet, 0.);
+            let b = linked.tick(dry, wet, 1.);
+            let c = partial.tick(dry, wet, 0.4);
             for ch in 0..2 {
                 assert!((c[ch] - (0.6 * a[ch] + 0.4 * b[ch])).abs() < 1e-12);
                 difference += (a[ch] - b[ch]).abs();
@@ -230,14 +235,14 @@ mod tests {
 
     #[test]
     fn dry_bass_suppresses_treble_in_wet_signal() {
-        let mut p = Processor::new(48_000.0, Bass::Envelope, 0.);
+        let mut p = Processor::new(48_000.0, Bass::Envelope);
         let mut bass = 0.0;
         let mut treble = 0.0;
         for i in 0..4800 {
             let t = f64::from(i) * TAU / 48_000.0;
             let lo = (60.0 * t).sin();
             let hi = (10_000.0 * t).sin();
-            let [out, _] = p.tick([lo; 2], [lo + hi; 2]);
+            let [out, _] = p.tick([lo; 2], [lo + hi; 2], 0.);
             if i >= 2400 {
                 bass += out * lo;
                 treble += out * hi;

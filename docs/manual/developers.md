@@ -7,11 +7,13 @@ as the individual Airwindows ports.
 
 <h2 id="signal-path">Why two notes clip so differently</h2>
 
-Set [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/)
-to its defaults. At 48 kHz, feed it a full-scale cosine at 375 Hz.
-After the first 256 samples, its peak amplitude has fallen to 1/128.
-Change the frequency to 468.75 Hz and much more of the sound comes
-through. You can check this offline without playing either tone.
+Keep your monitors down for this test. Turn **Restore** down to 0% in
+[SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/)
+and leave the other controls at their defaults. At 48 kHz, feed it
+a full-scale cosine at 375 Hz. After the first 256 samples, its peak
+amplitude has fallen to 1/128. Change the frequency to 468.75 Hz and
+much more of the sound comes through. You can check this offline
+without playing either tone.
 
 1. **Tune** starts at 187.5 Hz. The
    [processor](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/spectral_ruin/src/lib.rs)
@@ -32,6 +34,29 @@ by subtracting the oldest frame and adding the newest one. Each turn
 through the buffer it replaces those running sums with fresh ones to
 limit rounding error.
 
+<h2 id="restore">How the kick gets its pitch back</h2>
+
+On a drum loop, turn **Drive** and **Ruin** all the way up. The kick
+can turn into a burst of noise. Following the input level can put the
+attack back in the right place and still leave you without a note.
+
+The [restoration stage](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/spectral_ruin/src/restore.rs)
+compares the input before **Drive** with the crushed signal in seven
+bands. In the two lowest bands, split at 110 and 300 Hz, it fits a
+gain to each stereo sample. A negative gain flips both channels
+together. That lets a bass note follow the peaks and troughs of the
+original waveform. If the wet and dry signals have very different
+stereo images, the note can still fall away.
+
+With **Link** at 0%, each of the five upper bands follows the level
+of the corresponding input band.
+At 100% they share one gain based on a 3 ms average of the dry and wet
+power above 300 Hz. The default 36% blends the two corrections. The
+bass uses the same settings throughout. **Restore** blends from the
+original crush at 0% to full correction at 100%. **Dry/Wet** mixes
+in the dry signal last. The filters have a short decay and add no
+lookahead or processing delay. Leave headroom for the combined peaks.
+
 <h2 id="tuning">What changes with the project rate</h2>
 
 **Tune** sets a target spacing. The window has to fit a whole number
@@ -43,9 +68,11 @@ samples. Every input frame contributes to the output at its own time.
 This changes which high frequencies fall into the same band. You can
 hear a change in tone and level when the number of transforms changes.
 On a **Tune** move, the new window fills before a 3 ms crossfade.
-For the [driven sound](https://robhanlon22.github.io/rsAirwindows/plus/#crush),
-use a 48 kHz project and normalized controls `[1, 0.5, 0, 1]`. That uses
-one 256-sample transform.
+For the [original driven sound](https://robhanlon22.github.io/rsAirwindows/plus/#crush),
+use a 48 kHz project and normalized controls `[1, 0.5, 0, 1, 0, 0.36]`.
+That uses one 256-sample transform. For full **Ruin** with the kick
+restored, try `[1, 0.5, 1, 1, 1, 0.36]`. The order is **Drive**,
+**Tune**, **Ruin**, **Dry/Wet**, **Restore**, **Link**.
 
 <h2 id="rust">Use an effect in Rust</h2>
 
@@ -67,10 +94,13 @@ From the Plus source folder, run the
 [SpectralRuin tests](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/processors/tests/spectralruin.rs).
 They compare the sliding transform with a fresh calculation, check the
 two notes above, and verify that changing future samples leaves the
-output so far untouched.
+output so far untouched. The
+[restoration tests](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/processors/tests/restoration.rs)
+check the sound against the v6 example and follow the gain changes
+as you turn **Restore** and **Link**.
 
 ```sh
-cargo test --locked -p airwindows-plus --test spectralruin
+cargo test --locked -p airwindows-plus --test spectralruin --test restoration
 ```
 
 For changes to the other processors, see the

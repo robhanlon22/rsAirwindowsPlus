@@ -172,8 +172,8 @@ mod tests {
         // LV2 carries dB and percentages as floats. Tune is logarithmic
         // and therefore carries normalized travel, with 187.5 Hz at 0.5.
         let max_db = (20. * 64_f64.log10()) as f32;
-        let ports = [max_db, 0.5, 0., 100.];
-        let params = [1., 0.5, 0., 1.];
+        let ports = [max_db, 0.5, 0., 100., 0., 36.];
+        let params = [1., 0.5, 0., 1., 0., 0.36];
         for (i, input) in ports.into_iter().enumerate() {
             assert_eq!(normalized(desc, i, input), Some(params[i]));
             assert_eq!(plain(desc, i, params[i]), input);

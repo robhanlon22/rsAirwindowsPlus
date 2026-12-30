@@ -52,8 +52,8 @@ pub static MANUAL: &[Entry] = &[
         &super::spectral_ruin::DESCRIPTOR.metadata,
         "spectral_ruin",
         "Distortion",
-        "Clips individual frequency bands, letting a kick cut through while a sustained bass note falls away.",
-        "Turn down your monitors first. Loop a kick and a sustained bass note. Leave Tune at 187.5 Hz, Ruin at 0% and Dry/Wet at 100%. Raise Drive slowly, all the way up for a dense crush. Match the bypass level with a trim after the plug-in. Sweep Tune slowly and listen for the bass note to drop out and come back. Try Ruin at 50% and listen to the tail of the kick.",
-        "Drive multiplies the input by up to 64. Tune sets the spacing between bands. At 48 kHz and 187.5 Hz, each band uses the current sample and the previous 255. The louder channel sets the clipping gain for both. At 50%, Ruin folds peaks back toward zero. Above 50% it also shifts their phase. Only the current sample is reconstructed. Dry/Wet blends it with the original input without lookahead or added delay.",
+        "Crushes a drum loop into noise and lets you bring back the pitch of the kick.",
+        "Turn down your monitors first. Loop a break with a snare roll over a bass line. Leave Tune at 187.5 Hz and Dry/Wet at 100%. Raise Drive slowly, then turn Ruin all the way up. With Restore at 100%, move Link from 0% to 100% and listen to the hiss between snare hits. Try the default 36%. Use a trim after the plug-in to match levels as you lower Restore to 0% for the original crush.",
+        "Drive multiplies the input by up to 64. Tune sets the spacing between frequency bins. The louder channel sets the clipping gain for both. At 50%, Ruin folds peaks back toward zero. Above 50% it also shifts their phase. Restore blends in a version that follows the input in seven bands. The two lowest can reverse polarity in both channels together to follow the bass waveform. Link blends the five gains above 300 Hz toward a single gain. Dry/Wet mixes in the original input last. There’s no lookahead or added delay.",
     ),
 ];
