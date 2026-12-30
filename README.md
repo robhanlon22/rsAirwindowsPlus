@@ -2,7 +2,9 @@
 
 Independent Rust processors for the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows)
 family. The upstream ports stay in the suite. This workspace contains the
-three original fork variants and a pair of spectral texture experiments.
+three original fork variants, two texture controls and a spectral clipper.
+The [Plus manual](https://robhanlon22.github.io/rsAirwindows/plus/) has
+listening guides, setup instructions and notes for older projects.
 
 | Processor | Starting point |
 | --- | --- |
@@ -11,8 +13,22 @@ three original fork variants and a pair of spectral texture experiments.
 | rsSlew4Mod | Soften fast changes while keeping the dry signal on the same clock. |
 | rsTexturePhase | Divide the spectrum by phase continuity and rising energy. |
 | rsTextureKalman | Use a covariance-tracking predictor with the same windows and controls. |
+| rsSpectralRuin | Sweep Tune to hear different harmonics fall away as a bass note plays. |
 
-## Try the experiment
+## Crush a drum loop
+
+Turn down your monitors first. At 48 kHz, leave **Tune** at 187.5 Hz,
+**Ruin** at 0% and **Dry/Wet** at 100%. Raise **Drive** slowly to the
+top of its range. Match bypass with a trim after the effect. Listen to
+the first few milliseconds of a kick and to what happens to the bass
+behind it. Turn up **Ruin** to fold the peaks and then shift their phase.
+
+The [sliding transform](docs/manual/developers.md) uses the current
+sample and its history. There’s no lookahead or added delay. The sound
+can change with project rate. This is a distortion effect. Leave room
+for peaks after it.
+
+## Compare the texture controls
 
 Loop a plucked instrument or a drum room. Start with the three levels at
 0 dB. Lower **Texture** by 3 dB, listen to the tails, then switch detectors
@@ -56,7 +72,7 @@ projects, especially those using the suite’s AUv3 or Rack bundle.
 
 [rsAirwindowsConsolidated](https://github.com/robhanlon22/rsAirwindowsConsolidated)
 keeps Plus off by default. In that repository, use the `plus` feature or
-run `cargo xtask-plus package` to include all five processors. The two
+run `cargo xtask-plus package` to include all six processors. The two
 builds share host IDs. Install one at a time.
 
 ## Develop

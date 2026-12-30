@@ -11,6 +11,11 @@ description = "Direct Rust processors for rsAirwindowsPlus"
 [lib]
 test = false
 
+[[example]]
+name = "export_catalog"
+required-features = ["manual"]
+test = true
+
 [features]
 manual = ["dep:airwindows-manual"]
 
@@ -23,6 +28,7 @@ airwindows-manual = { workspace = true, optional = true }
 airwindows-host.workspace = true
 airwindows-validation.workspace = true
 allocation-counter.workspace = true
+serde_json = "1"
 
 [lints]
 workspace = true

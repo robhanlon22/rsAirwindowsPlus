@@ -1,5 +1,5 @@
 //! Offline host for listening/compare.py. Input and output are interleaved
-//! stereo f64le at 48 kHz. Both paths use the actual Plus descriptors.
+//! stereo f64le at 48 kHz. Uses the actual Plus descriptors.
 use airwindows_plus::find;
 use std::{
     env,
@@ -12,9 +12,12 @@ const BLOCK: usize = 256;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
-    let name = args.next().ok_or("missing texture processor")?;
-    if !matches!(name.as_str(), "TexturePhase" | "TextureKalman") {
-        return Err("expected TexturePhase or TextureKalman".into());
+    let name = args.next().ok_or("missing processor")?;
+    if !matches!(
+        name.as_str(),
+        "TexturePhase" | "TextureKalman" | "SpectralRuin"
+    ) {
+        return Err("expected TexturePhase, TextureKalman or SpectralRuin".into());
     }
     let params = args
         .map(|s| s.parse::<f32>())

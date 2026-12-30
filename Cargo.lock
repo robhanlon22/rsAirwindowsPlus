@@ -154,6 +154,7 @@ dependencies = [
  "airwindows-texture",
  "airwindows-validation",
  "allocation-counter",
+ "serde_json",
 ]
 
 [[package]]
@@ -795,6 +796,18 @@ dependencies = [
 
 [[package]]
 name = "rs-slew4-mod"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+]
+
+[[package]]
+name = "rs-spectral-ruin"
 version = "0.0.0"
 dependencies = [
  "airwindows-au",

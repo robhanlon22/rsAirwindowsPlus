@@ -55,7 +55,7 @@ uncertain behavior and explain the evidence.
 | Mackity or shared console filters | Check Madoggy’s two input circuits, saturation, 1× to 8× oversampling modes and delay. |
 | Slew4 or the conversion kernels | Check Slew4Mod’s delayed dry signal, difference filter and rate transition. |
 | Native adapters, direct APIs and metadata | Recheck the saved IDs, controls, setup parameters, reported release, tail, latency and allocation behavior. |
-| Catalog or manual | Check the five appended entries and original order. New suite effects must stay in the suite. |
+| Catalog or manual | Check the six appended entries and original order. New suite effects must stay in the suite. |
 | Packaging, validation or licensing | Rehearse a numbered build, verify staged hosts, refresh dependency notices when needed. |
 
 [Design rates](../../../validation/design-rates.csv) and
@@ -65,6 +65,11 @@ Kalman and Stonefire are listening references. Keep the pinned
 [comparison](../../../listening/README.md) reproducible. Changing a reference
 requires recording its new revision and rerunning both references on the same
 signals. Preserve previous measurements with their original revision.
+
+SpectralRuin is an original Plus processor inspired by Meltdown. Check
+the driven sound at 48 kHz with normalized settings `[1, 0.5, 0, 1]`.
+Changing callback size must leave the sliding transform unchanged. Keep
+the direct processor at the graph rate to preserve zero added latency.
 
 ## Update and verify
 

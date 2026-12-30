@@ -12,3 +12,7 @@ settings and workflow conventions are used here too.
 
 TexturePhase and TextureKalman are original Plus experiments. Their
 transform uses [RustFFT](https://github.com/ejmahler/RustFFT).
+
+Chris Johnson’s [Meltdown](https://github.com/airwindows/airwindows/tree/2b01569fde968f0ff7cd6c8caa0cbb5bea7eff89/plugins/LinuxVST/src/Meltdown)
+inspired SpectralRuin. Its sliding Fourier transform and spectral distortion
+are original to Plus.
