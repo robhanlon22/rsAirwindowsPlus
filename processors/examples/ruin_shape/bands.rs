@@ -5,6 +5,7 @@ use std::f64::consts::{PI, SQRT_2};
 // Keep a little bias toward unity below the detector floor.
 const FLOOR: f64 = 1e-12;
 const MAX_GAIN: f64 = 5.0;
+const BASS_BANDS: usize = 2;
 const SPLITS: [f64; 6] = [110.0, 300.0, 850.0, 2500.0, 6500.0, 12_000.0];
 
 #[derive(Debug)]
@@ -42,7 +43,7 @@ impl Lowpass {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub(super) enum Bass {
     Envelope,
     Signed,
@@ -58,9 +59,7 @@ struct Envelope {
 }
 
 impl Envelope {
-    fn new(rate: f64, upper: f64, mode: Bass) -> Self {
-        // Give bass a little more time. The short treble window keeps hats crisp.
-        let seconds = (0.17 / upper).max(0.00035);
+    fn new(rate: f64, seconds: f64, mode: Bass) -> Self {
         Self {
             weight: 1.0 - (-1.0 / (rate * seconds)).exp(),
             dry: 0.0,
@@ -107,17 +106,25 @@ pub(super) struct Processor {
     bands: [Envelope; SPLITS.len()],
     top: Envelope,
     rise: f64,
+    link: f64,
+    broad: Envelope,
+    broad_rise: f64,
 }
 
 impl Processor {
-    pub(super) fn new(rate: f64, bass: Bass) -> Self {
+    pub(super) fn new(rate: f64, bass: Bass, link: f64) -> Self {
         Self {
             splits: SPLITS.map(|hz| Lowpass::new(rate, hz)),
-            bands: SPLITS.map(|hz| {
-                let mode = if hz <= 300.0 { bass } else { Bass::Envelope };
-                Envelope::new(rate, hz, mode)
+            bands: std::array::from_fn(|i| {
+                let mode = if i < BASS_BANDS { bass } else { Bass::Envelope };
+                // Give bass more time. The short treble window keeps hats crisp.
+                let seconds = (0.17 / SPLITS[i]).max(0.00035);
+                Envelope::new(rate, seconds, mode)
             }),
-            top: Envelope::new(rate, 0.5 * rate, Bass::Envelope),
+            top: Envelope::new(rate, 0.00035, Bass::Envelope),
+            link,
+            broad: Envelope::new(rate, 0.003, Bass::Envelope),
+            broad_rise: 1.0 - (-1.0 / (rate * 0.0006)).exp(),
             rise: 1.0 - (-1.0 / (rate * 0.00012)).exp(),
         }
     }
@@ -126,7 +133,18 @@ impl Processor {
         let input = [dry[0], dry[1], wet[0], wet[1]];
         let mut previous = [0.0; 4];
         let mut out = wet;
-        for (split, band) in self.splits.iter_mut().zip(&mut self.bands) {
+        let mut linked = wet;
+        for (i, (split, band)) in self.splits.iter_mut().zip(&mut self.bands).enumerate() {
+            // The two bass bands are common to both paths. Replace just
+            // the upper five envelopes by one slower gain above 300 Hz.
+            if i == BASS_BANDS && self.link > 0.0 {
+                linked = out;
+                let upper = std::array::from_fn(|j| input[j] - previous[j]);
+                self.broad.apply(upper, self.broad_rise, &mut linked);
+                if self.link == 1.0 {
+                    return linked;
+                }
+            }
             let low = split.process(input);
             let region = std::array::from_fn(|i| low[i] - previous[i]);
             band.apply(region, self.rise, &mut out);
@@ -134,7 +152,11 @@ impl Processor {
         }
         let high = std::array::from_fn(|i| input[i] - previous[i]);
         self.top.apply(high, self.rise, &mut out);
-        out
+        if self.link == 0.0 {
+            out
+        } else {
+            std::array::from_fn(|i| out[i] + self.link * (linked[i] - out[i]))
+        }
     }
 }
 
@@ -146,8 +168,8 @@ mod tests {
     #[test]
     fn equal_signals_null_exactly_at_all_rates() {
         for rate in [44_100.0, 48_000.0, 96_000.0, 192_000.0] {
-            let mut p = Processor::new(rate, Bass::Envelope);
-            let mut signed = Processor::new(rate, Bass::Signed);
+            let mut p = Processor::new(rate, Bass::Envelope, 0.);
+            let mut signed = Processor::new(rate, Bass::Signed, 0.);
             for i in 0..4096 {
                 let t = f64::from(i) * TAU / rate;
                 let x = [(80.0 * t).cos(), (9800.0 * t).sin()];
@@ -159,7 +181,7 @@ mod tests {
 
     #[test]
     fn dry_signal_cannot_leak_or_create_unbounded_makeup() {
-        let mut p = Processor::new(48_000.0, Bass::Envelope);
+        let mut p = Processor::new(48_000.0, Bass::Envelope, 0.);
         for _ in 0..1024 {
             assert_eq!(p.tick([1.0; 2], [0.0; 2]), [0.0; 2]);
         }
@@ -169,8 +191,29 @@ mod tests {
     }
 
     #[test]
+    fn linking_only_crossfades_the_upper_correction() {
+        let mut separate = Processor::new(48_000., Bass::Signed, 0.);
+        let mut partial = Processor::new(48_000., Bass::Signed, 0.4);
+        let mut linked = Processor::new(48_000., Bass::Signed, 1.);
+        let mut difference = 0.;
+        for i in 0..4096 {
+            let t = f64::from(i) * TAU / 48_000.;
+            let dry = [(75. * t).cos(), (1400. * t).sin()];
+            let wet = [(2000. * t).cos(), (50. * t).sin()];
+            let a = separate.tick(dry, wet);
+            let b = linked.tick(dry, wet);
+            let c = partial.tick(dry, wet);
+            for ch in 0..2 {
+                assert!((c[ch] - (0.6 * a[ch] + 0.4 * b[ch])).abs() < 1e-12);
+                difference += (a[ch] - b[ch]).abs();
+            }
+        }
+        assert!(difference > 1.);
+    }
+
+    #[test]
     fn signed_bass_can_flip_both_channels_and_still_respects_the_gain_limit() {
-        let mut band = Envelope::new(48_000., 110., Bass::Signed);
+        let mut band = Envelope::new(48_000., 0.0015, Bass::Signed);
         for _ in 0..4096 {
             let mut out = [0.125, -0.0625];
             band.apply([-0.25, 0.125, out[0], out[1]], 0.1, &mut out);
@@ -187,7 +230,7 @@ mod tests {
 
     #[test]
     fn dry_bass_suppresses_treble_in_wet_signal() {
-        let mut p = Processor::new(48_000.0, Bass::Envelope);
+        let mut p = Processor::new(48_000.0, Bass::Envelope, 0.);
         let mut bass = 0.0;
         let mut treble = 0.0;
         for i in 0..4800 {

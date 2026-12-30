@@ -12,7 +12,9 @@ use audio::{BLOCK, RATE};
 use std::{env, error::Error, io};
 
 type Frame = [f64; 2];
-const USAGE: &str = "usage: ruin_shape <current|match|shape|bands|signed> <ruin> [drive [tune]]";
+const USAGE: &str =
+    "usage: ruin_shape <current|match|shape|bands|signed> <ruin> [drive [tune [link]]]
+link is only available in signed mode";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
@@ -20,8 +22,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let ruin = args.next().ok_or(USAGE)?.parse()?;
     let drive = args.next().map(|v| v.parse()).transpose()?.unwrap_or(1.);
     let tune = args.next().map(|v| v.parse()).transpose()?.unwrap_or(0.5);
+    let link = args.next().map(|v| v.parse::<f64>()).transpose()?;
     let params = [drive, tune, ruin, 1.];
-    if args.next().is_some() || params.iter().any(|p| !(0.0..=1.0).contains(p)) {
+    if args.next().is_some()
+        || link.is_some_and(|v| mode != "signed" || !(0.0..=1.0).contains(&v))
+        || params.iter().any(|p| !(0.0..=1.0).contains(p))
+    {
         return Err(USAGE.into());
     }
 
@@ -29,7 +35,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .ok_or("missing SpectralRuin")?
         .descriptor();
     let mut effect = (desc.activate)(RATE);
-    let mut post = treatment(&mode, RATE)?;
+    let mut post = treatment(&mode, RATE, link.unwrap_or(0.))?;
     audio::stream(0, |left, right| {
         let mut dry = [[0.; 2]; BLOCK];
         for (frame, (&l, &r)) in dry.iter_mut().zip(left.iter().zip(right.iter())) {
@@ -52,7 +58,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 type Treatment = Box<dyn FnMut(Frame, Frame) -> Frame>;
 
-fn treatment(mode: &str, rate: f64) -> Result<Treatment, &'static str> {
+fn treatment(mode: &str, rate: f64, link: f64) -> Result<Treatment, &'static str> {
     match mode {
         "current" => Ok(Box::new(|_, wet| wet)),
         "match" => {
@@ -69,7 +75,7 @@ fn treatment(mode: &str, rate: f64) -> Result<Treatment, &'static str> {
             } else {
                 bands::Bass::Envelope
             };
-            let mut bands = bands::Processor::new(rate, bass);
+            let mut bands = bands::Processor::new(rate, bass, link);
             Ok(Box::new(move |dry, wet| bands.tick(dry, wet)))
         }
         _ => Err(USAGE),
@@ -82,9 +88,17 @@ mod tests {
 
     #[test]
     fn every_mode_responds_on_the_first_frame_and_runs_without_allocations() {
-        for mode in ["current", "match", "shape", "bands", "signed"] {
+        for (mode, link) in [
+            ("current", 0.),
+            ("match", 0.),
+            ("shape", 0.),
+            ("bands", 0.),
+            ("signed", 0.),
+            ("signed", 0.36),
+            ("signed", 1.),
+        ] {
             for rate in [44_100., 48_000., 96_000., 192_000.] {
-                let mut tick = treatment(mode, rate).expect("known mode");
+                let mut tick = treatment(mode, rate, link).expect("known mode");
                 let activity = allocation_counter::measure(|| {
                     assert_eq!(tick([0.; 2], [0.; 2]), [0.; 2]);
                     let frame = tick([0.125, -0.125], [0.5, -0.5]);
