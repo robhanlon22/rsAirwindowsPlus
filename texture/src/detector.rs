@@ -25,7 +25,7 @@ impl Smoothing {
         // Scale the soft knee with the approximate noise deviation of
         // the smoother. Keep the original hard threshold on Kalman.
         let (phase_ms, knee) = match detector {
-            Detector::Phase => (10.0, 0.18 * memory.sqrt()),
+            Detector::Phase => (7.0, 0.18 * memory.sqrt()),
             Detector::Kalman => (16.0, 0.0),
         };
         Self {
@@ -219,15 +219,20 @@ impl Bin {
         } else {
             score.clamp(0.0, 1.0)
         };
+        if knee == 0.0 {
+            self.predictable = local;
+            return;
+        }
+
+        // Partly compensate for the loss of definition around moving
+        // partials when grouping. This adds at most 1/27 to the Body
+        // fraction and leaves both endpoints and the slope at zero alone.
+        let local = local + 0.25 * local.powi(2) * (1.0 - local);
         // Let onsets replace old predictions quickly. Between attacks
         // steady the fraction before sharing evidence across frequencies.
-        self.predictable = if knee > 0.0 {
-            let strength = time.release * (1.0 - self.attack);
-            self.continuity = release(local + strength * (self.continuity - local));
-            self.continuity
-        } else {
-            local
-        };
+        let strength = time.release * (1.0 - self.attack);
+        self.continuity = release(local + strength * (self.continuity - local));
+        self.predictable = self.continuity;
     }
 
     fn gain(&self, [body, attack, texture]: [f64; 3]) -> f64 {
@@ -236,26 +241,45 @@ impl Bin {
     }
 }
 
+// Return the weight between k and k+1. Read only the per-bin histories,
+// since the fit overwrites the predictions in order from DC to Nyquist.
+fn neighbor_link(bins: &[Bin], k: usize, hop_ms: f64) -> f64 {
+    let Some(next) = bins.get(k + 1) else {
+        return 0.0;
+    };
+    let current = &bins[k];
+    let a = current.evidence.power + FLOOR;
+    let b = next.evidence.power + FLOOR;
+    let lo = a.min(b);
+    let similarity = release((lo / a.max(b)).powi(2));
+
+    // Extend the fit through diffuse sound and groups of partials.
+    // Look one Hann main-lobe width beyond each side for other tones.
+    // Counting the same peak again at DC would smear isolated bass notes.
+    let left = k.checked_sub(4).map_or(0.0, |j| bins[j].continuity);
+    let right = bins.get(k + 5).map_or(0.0, |b| b.continuity);
+    let tonal = (left + right).min(1.0);
+    let diffuse = 1.0 - current.continuity.max(next.continuity);
+    let agreement = 1.0 - (current.continuity - next.continuity).abs();
+    let support = release((agreement * diffuse.max(tonal)).powi(4));
+
+    // Approximate an auditory filter width as 24.7 + 0.108 f Hz.
+    // Each FFT bin spans 250 / hop_ms Hz at quarter-window hops.
+    let erb = 24.7 * hop_ms / 250.0 + 0.108 * k as f64;
+    (6.0 + erb) * lo * (similarity + 16.0 * support)
+}
+
 // Penalize sharp changes of mask between adjacent bins. For local
 // predictions p, powers w and neighbor links c, find the q minimizing
 // sum w[k] (q[k] - p[k])² + sum c[k] (q[k] - q[k+1])².
 // This strictly convex fit preserves the power-weighted sum of p. The
 // links are nonnegative so every solution stays in the range of p.
 fn group_predictions(bins: &mut [Bin], hop_ms: f64) {
-    let power = |bin: &Bin| bin.evidence.power + FLOOR;
     let mut carry = 0.0;
     let mut weighted = 0.0;
     for k in 0..bins.len() {
-        // Approximate an auditory filter width as 24.7 + 0.108 f Hz.
-        // Each FFT bin spans 250 / hop_ms Hz at quarter-window hops.
-        // Reduce coupling across power gaps to protect narrow peaks.
-        let erb = 24.7 * hop_ms / 250.0 + 0.108 * k as f64;
-        let energy = power(&bins[k]);
-        let next = bins.get(k + 1).map_or(0.0, power);
-        let lo = energy.min(next);
-        let hi = energy.max(next);
-        let similarity = release((lo / hi).powi(2));
-        let link = (6.0 + erb) * lo * similarity;
+        let energy = bins[k].evidence.power + FLOOR;
+        let link = neighbor_link(bins, k, hop_ms);
 
         // Eliminate this row of the tridiagonal system. Carry only
         // positive terms, avoiding cancellation at low signal levels.
@@ -326,6 +350,9 @@ mod tests {
         bins[3].predictable = 0.2;
         bins[8].predictable = 1.0;
         bins[8].evidence.power = 100.0;
+        for bin in &mut bins {
+            bin.continuity = bin.predictable;
+        }
         group_predictions(&mut bins, 5.0);
         assert!(bins[2].predictable > 0.0 && bins[4].predictable > 0.0);
         assert!(bins[3].predictable < 0.2);
@@ -335,6 +362,22 @@ mod tests {
             .map(|b| b.evidence.power * b.predictable)
             .sum::<f64>();
         assert!((sum - 100.2).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_low_partial_needs_a_distinct_neighbor_for_wider_grouping() {
+        let mut bins = [Bin::default(); 12];
+        for bin in &mut bins {
+            bin.evidence.power = 1.0;
+        }
+        // The pair is too close to DC for a separate peak on its left.
+        bins[1].continuity = 0.9;
+        bins[2].continuity = 0.8;
+        let isolated = super::neighbor_link(&bins, 1, 5.0);
+        bins[0].continuity = 0.9;
+        assert_eq!(super::neighbor_link(&bins, 1, 5.0), isolated);
+        bins[6].continuity = 0.9;
+        assert!(super::neighbor_link(&bins, 1, 5.0) > 4.0 * isolated);
     }
 
     #[test]

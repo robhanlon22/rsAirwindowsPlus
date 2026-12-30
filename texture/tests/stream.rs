@@ -319,6 +319,12 @@ const ROUNDED: [f64; 3] = [2., 0.355, 0.126];
 
 #[test]
 fn phase_keeps_steady_hiss_diffuse() {
+    for mono in [false, true] {
+        check_hiss(mono);
+    }
+}
+
+fn check_hiss(mono: bool) {
     use rustfft::{FftPlanner, num_complex::Complex64};
 
     // Spurious whistles concentrate energy in a few bins. The normalized
@@ -334,7 +340,8 @@ fn phase_keeps_steady_hiss_diffuse() {
     let mut wet = 0.;
     for block in 0..72 {
         for (i, z) in frame.iter_mut().enumerate() {
-            let input = [random(), random()];
+            let left = random();
+            let input = [left, if mono { left } else { random() }];
             let y = phase.process(input, 32., ROUNDED)[0];
             dry += input[0].powi(2);
             wet += y * y;
@@ -352,8 +359,12 @@ fn phase_keeps_steady_hiss_diffuse() {
         concentration += band.len() as f64 * squares / total.powi(2);
     }
     let mean = concentration / 48.;
-    assert!(mean < 3.2, "spectral concentration {mean}");
-    assert!(wet < 0.1 * dry, "noise energy ratio {}", wet / dry);
+    assert!(mean < 2.8, "mono={mono}, spectral concentration {mean}");
+    assert!(
+        wet < 0.1 * dry,
+        "mono={mono}, noise energy ratio {}",
+        wet / dry
+    );
 }
 
 #[test]
