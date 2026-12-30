@@ -4,6 +4,17 @@ Use the numbered `rsAirwindowsPlus-N.tar.gz` source archive from
 [Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases).
 Each repository numbers its builds independently.
 
+## [v5] — 2026-12-30
+
+- Added rsSpectralRuin. It clips individual frequency bands without
+  looking ahead or delaying the sound. In a 48 kHz project, turn down
+  your monitors and raise Drive all the way with the other controls at
+  their defaults. Try Ruin at 50% to fold the peaks back toward zero.
+- Added the [Plus manual](docs/manual/index.md), with listening guides,
+  installation steps and the [signal path](docs/manual/developers.md)
+  behind SpectralRuin. The offline and web directories now draw their
+  effect descriptions and control values from the same source.
+
 ## [v4] — 2026-12-30
 
 - Reduced the moving whistles and watery tails in rsTexturePhase, especially
@@ -26,5 +37,6 @@ Each repository numbers its builds independently.
   VST3, macOS AUv2 and Linux LV2 builds. Consolidated can include the five
   processors through its optional `plus` feature.
 
+[v5]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v5
 [v4]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v4
 [v2]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v2

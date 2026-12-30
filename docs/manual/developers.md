@@ -1,0 +1,87 @@
+# rsAirwindowsPlus for developers
+
+The [Plus processor API](https://robhanlon22.github.io/rsAirwindows/api/airwindows_plus/)
+lets you run the six effects on audio buffers in Rust. They use the same
+[processor types](https://robhanlon22.github.io/rsAirwindows/api/airwindows_dsp/direct/)
+as the individual Airwindows ports.
+
+<h2 id="signal-path">Why two notes clip so differently</h2>
+
+Set [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/)
+to its defaults. At 48 kHz, feed it a full-scale cosine at 375 Hz.
+After the first 256 samples, its peak amplitude has fallen to 1/128.
+Change the frequency to 468.75 Hz and much more of the sound comes
+through. You can check this offline without playing either tone.
+
+1. **Tune** starts at 187.5 Hz. The
+   [processor](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/spectral_ruin/src/lib.rs)
+   divides 48,000 by 187.5 to get a window of 256 samples. It includes
+   the sample you just handed it.
+2. At 375 Hz exactly two cycles fit. The
+   [Fourier transform](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/spectral_ruin/src/spectrum.rs)
+   puts the tone in a pair of bins, each with magnitude 128. At
+   **Ruin** 0%, the clipper reduces each magnitude to 1. The inverse
+   divides their sum by 256.
+3. At 468.75 Hz the window holds two and a half cycles. The ends
+   don’t meet. The tone spreads across many bins and each gets its
+   own turn at the same ceiling.
+
+The louder channel in each bin sets the gain for both. The processor
+reconstructs just the current stereo frame. It updates the transform
+by subtracting the oldest frame and adding the newest one. Each turn
+through the buffer it replaces those running sums with fresh ones to
+limit rounding error.
+
+<h2 id="tuning">What changes with the project rate</h2>
+
+**Tune** sets a target spacing. The window has to fit a whole number
+of samples. Long windows can use several transforms in turn to keep
+the work per frame down. At 48 kHz and 46.875 Hz, one transform takes
+the even samples and another takes the odd ones. Each holds 512
+samples. Every input frame contributes to the output at its own time.
+
+This changes which high frequencies fall into the same band. You can
+hear a change in tone and level when the number of transforms changes.
+On a **Tune** move, the new window fills before a 3 ms crossfade.
+For the [driven sound](https://robhanlon22.github.io/rsAirwindows/plus/#crush),
+use a 48 kHz project and normalized controls `[1, 0.5, 0, 1]`. That uses
+one 256-sample transform.
+
+<h2 id="rust">Use an effect in Rust</h2>
+
+Look up the effect with
+[find](https://robhanlon22.github.io/rsAirwindows/api/airwindows_plus/fn.find.html).
+Prepare one processor per instance before playback and keep it between
+buffers. Use the descriptor key to save the selection. Check the
+configured latency before mixing in a parallel signal. Madoggy’s
+**Oversampling** setting can change that delay.
+
+The [render example](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/processors/examples/render.rs)
+shows how to set the controls and process stereo audio. Enable the
+`manual` feature to use the same listening notes as Consolidated.
+
+<h2 id="local-checks">Check a change</h2>
+
+Follow the [build instructions](https://robhanlon22.github.io/rsAirwindows/plus/#download).
+From the Plus source folder, run the
+[SpectralRuin tests](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/processors/tests/spectralruin.rs).
+They compare the sliding transform with a fresh calculation, check the
+two notes above, and verify that changing future samples leaves the
+output so far untouched.
+
+```sh
+cargo test --locked -p airwindows-plus --test spectralruin
+```
+
+For changes to the other processors, see the
+[variant checks](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/VALIDATION.md)
+and the [Texture comparison](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/texture/README.md).
+To check the workspace and load the native plug-ins without installing
+them, use a fresh output folder.
+
+```sh
+cargo xtask check
+cargo xtask test
+cargo xtask package all --out target/staged
+cargo xtask verify all --out target/staged
+```

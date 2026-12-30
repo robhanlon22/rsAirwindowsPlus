@@ -73,3 +73,48 @@ uses the original C++ Kalman and Stonefire processors. The
 [registry tests](processors/tests/catalog.rs) also verify neutral delay,
 reset, memory and gain mapping, detector selection, unique identities,
 and agreement with the manual.
+
+## SpectralRuin
+
+Run the [independent transform checks](processors/tests/spectralruin.rs) and
+time one stereo instance on your computer.
+
+```sh
+cargo test --locked -p airwindows-plus --test spectralruin
+cargo run --locked --release -p airwindows-plus --example time_spectralruin
+```
+
+The reference recomputes every coefficient from the sample history. At
+48 kHz the driven setting uses 256 samples, including the one just
+received. At 44.1 kHz it uses 235, which catches mistakes in weighting
+the highest positive frequency. The tests cover both precisions, a
+change to future input, retuning, reset, the dry path, stereo linking,
+overload recovery, allocation and the host’s reported tail.
+
+For v5, three stereo excerpts at 48 kHz compared the original driven
+prototype with the release kernel. All 1,153,536 channel samples matched
+before listening trims. Use normalized controls `[1, 0.5, 0, 1]`. The
+listening examples had about 14 dB of attenuation after the effect.
+The processor applies no matching trim.
+
+Longer windows interleave independent transforms. At 192 kHz the lowest
+**Tune** setting uses 32 transforms of 128 samples each. The regression
+compares every frame with its own lower-rate reference, including a
+partial final window. The [developer guide](docs/manual/developers.md)
+explains the audible tradeoff.
+
+These measurements give the median elapsed time as a percentage of the
+audio duration for three runs of about one second on an AMD EPYC 9V74
+virtual machine with Rust 1.101.0. Each callback processes 256 frames.
+The first callback is excluded. **Drive** and **Dry/Wet** are at maximum.
+
+| Project rate | Tune 187.5 Hz, Ruin 0% | Tune 187.5 Hz, Ruin 100% | Tune 46.875 Hz, Ruin 100% | Moving Tune, Ruin 85% |
+| --- | ---: | ---: | ---: | ---: |
+| 48 kHz | 6.8% | 13.8% | 28.1% | 33.3% |
+| 96 kHz | 13.6% | 30.1% | 30.0% | 32.3% |
+| 192 kHz | 13.2% | 26.0% | 35.7% | 33.9% |
+
+The sweep changes **Tune** between 46.875 and about 53.85 Hz once per
+block. It includes the work of filling and crossfading a second window.
+These are throughput measurements. Individual callbacks can take longer,
+especially on a busy machine.

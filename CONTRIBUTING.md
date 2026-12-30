@@ -27,6 +27,24 @@ DSP, numerical and listening checks.
 4. Run [validation](VALIDATION.md). Explain the audible change, the
    measured cost and what remains uncertain.
 
+## Write a listening guide
+
+Follow the [suite’s editorial guide](https://github.com/robhanlon22/rsAirwindows/blob/main/docs/manual/README.md).
+Each entry in [manual.rs](processors/src/manual.rs) supplies the summary,
+listening guide and signal path for both Consolidated and the web manual.
+Start with one sentence about the sound. Give the reader a source, a
+control move and something specific to listen for. Match the host’s
+spelling and units. Put any monitoring warning first.
+
+For a variant, compare it with its parent in
+[differences.json](docs/manual/differences.json). Keep the suite’s
+provenance IDs for the three transferred designs. Check the
+[setup](docs/manual/index.md) and [developer](docs/manual/developers.md)
+guides with the [manual preview](https://github.com/robhanlon22/rsAirwindowsDocs#preview).
+Set `PLUS_SOURCE` to the absolute path of this checkout.
+
+## Update dependencies
+
 When dependencies change, regenerate the native notices with cargo-about
 0.9.3. Remove trailing spaces and leave one final newline.
 
