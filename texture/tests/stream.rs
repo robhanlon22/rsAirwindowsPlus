@@ -313,3 +313,164 @@ fn the_shared_mask_commutes_with_mid_side_conversion() {
         }
     }
 }
+
+// Strong Body boost, Attack down 9 dB and Texture down 18 dB.
+const ROUNDED: [f64; 3] = [2., 0.355, 0.126];
+
+#[test]
+fn phase_keeps_steady_hiss_diffuse() {
+    for mono in [false, true] {
+        check_hiss(mono);
+    }
+}
+
+fn check_hiss(mono: bool) {
+    use rustfft::{FftPlanner, num_complex::Complex64};
+
+    // Spurious whistles concentrate energy in a few bins. The normalized
+    // second moment of bin power is about two for white noise, regardless
+    // of its level. Separately require at least 10 dB of noise rejection.
+    const SIZE: usize = 1024;
+    let fft = FftPlanner::new().plan_fft_forward(SIZE);
+    let mut frame = vec![Complex64::ZERO; SIZE];
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    let mut random = noise();
+    let mut concentration = 0.;
+    let mut dry = 0.;
+    let mut wet = 0.;
+    for block in 0..72 {
+        for (i, z) in frame.iter_mut().enumerate() {
+            let left = random();
+            let input = [left, if mono { left } else { random() }];
+            let y = phase.process(input, 32., ROUNDED)[0];
+            dry += input[0].powi(2);
+            wet += y * y;
+            let window = 0.5 - 0.5 * (TAU * i as f64 / (SIZE - 1) as f64).cos();
+            *z = Complex64::new(window * y, 0.);
+        }
+        if block < 24 {
+            continue;
+        }
+        fft.process(&mut frame);
+        // Exclude DC and stop just below 19 kHz.
+        let band = &frame[1..400];
+        let total: f64 = band.iter().map(Complex64::norm_sqr).sum();
+        let squares: f64 = band.iter().map(|z| z.norm_sqr().powi(2)).sum();
+        concentration += band.len() as f64 * squares / total.powi(2);
+    }
+    let mean = concentration / 48.;
+    assert!(mean < 2.8, "mono={mono}, spectral concentration {mean}");
+    assert!(
+        wet < 0.1 * dry,
+        "mono={mono}, noise energy ratio {}",
+        wet / dry
+    );
+}
+
+#[test]
+fn phase_limits_sidebands_on_nearby_sustained_tones() {
+    use rustfft::{FftPlanner, num_complex::Complex64};
+
+    // A steady cluster inside a few analysis bins can make the gain follow
+    // the beat. Use a longer, integer-period measurement to distinguish
+    // modulation products from the original frequencies without leakage.
+    const SIZE: usize = 8192;
+    const TONES: [usize; 3] = [75, 81, 86];
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    let mut frame = vec![Complex64::ZERO; SIZE];
+    for i in 0..6 * SIZE {
+        let t = TAU * (i % SIZE) as f64 / SIZE as f64;
+        let x: f64 = TONES
+            .iter()
+            .enumerate()
+            .map(|(j, &k)| 0.1 * (t * k as f64 + 1.7 * j as f64).sin())
+            .sum();
+        frame[i % SIZE].re = phase.process([x; 2], 32., ROUNDED)[0];
+    }
+    FftPlanner::new().plan_fft_forward(SIZE).process(&mut frame);
+    let total: f64 = frame.iter().map(Complex64::norm_sqr).sum();
+    let tones: f64 = TONES.iter().map(|&k| 2. * frame[k].norm_sqr()).sum();
+    let leakage = (total - tones) / tones;
+    assert!(leakage < 0.0032, "sideband power ratio {leakage}");
+}
+
+#[test]
+fn phase_keeps_bass_and_its_nyquist_mirror_in_body() {
+    // The positive and negative frequency lobes overlap at the edges.
+    for hz in [25., 40., RATE / 2. - 40., RATE / 2. - 25.] {
+        let tone: Vec<_> = (0..48_000)
+            .map(|i| [(TAU * hz * f64::from(i) / RATE).sin(); 2])
+            .collect();
+        let scores = fractions(Detector::Phase, &tone);
+        assert!(scores[0] > 0.95, "{hz} Hz {scores:?}");
+    }
+}
+
+#[test]
+fn phase_keeps_off_grid_impulses_local_under_extreme_edits() {
+    let delay = latency_frames(RATE) as usize;
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    for offset in [0, 37, 85, 255] {
+        phase.reset();
+        for i in 0..4 * delay {
+            let x = if i == delay + offset { 1. } else { 0. };
+            let y = phase.process([x, 0.], 32., ROUNDED);
+            if i != 2 * delay + offset {
+                close(y, [0.; 2]);
+            }
+        }
+    }
+}
+
+#[test]
+fn phase_keeps_a_repeated_note_in_body_after_the_attack() {
+    // A pluck at a zero crossing reinforces a quiet note of the same pitch.
+    // Measure how much of the decay survives in Body 75–195 ms later.
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    let delay = latency_frames(RATE) as usize;
+    let note = |i: usize| {
+        let t = i as f64 / RATE;
+        let gain = if t < 0.25 {
+            0.002
+        } else {
+            0.4 * (-(t - 0.25) / 0.12).exp()
+        };
+        gain * (TAU * 440. * t).sin()
+    };
+    let mut energy = 0.;
+    let mut projection = 0.;
+    let start = (0.325 * RATE) as usize + delay;
+    let end = (0.445 * RATE) as usize + delay;
+    for i in 0..end {
+        let body = phase.process([note(i); 2], 240., SOLO[0])[0];
+        if i >= start {
+            let dry = note(i - delay);
+            energy += dry * dry;
+            projection += dry * body;
+        }
+    }
+    let fraction = projection / energy;
+    assert!(fraction > 0.92, "Body share {fraction}");
+}
+
+#[test]
+fn phase_retains_the_same_history_when_leaving_neutral() {
+    // The frequency fit is skipped at equal Body and Texture gains. That
+    // shortcut must leave the next edit with the same history as an
+    // always-active fit, even when the switch falls inside an analysis hop.
+    let delay = latency_frames(RATE) as usize;
+    let change = 11 * delay + 83;
+    // The hop straddling the switch has different averaged controls.
+    // Its output window must finish before the two streams can match.
+    let compare_from = change.next_multiple_of(delay / 4) + delay;
+    let mut neutral = Texture::new(RATE, Detector::Phase);
+    let mut edited = Texture::new(RATE, Detector::Phase);
+    for i in 0..change + 4 * delay {
+        let gains = if i < change { [1.; 3] } else { ROUNDED };
+        let a = neutral.process(stimulus(i), 32., gains);
+        let b = edited.process(stimulus(i), 32., ROUNDED);
+        if i >= compare_from {
+            assert_eq!(a, b);
+        }
+    }
+}

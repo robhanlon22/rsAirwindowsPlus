@@ -224,7 +224,7 @@ fn main() {
     if std::env::args().nth(1).as_deref() != Some("--timing-only") {
         println!("Development set");
         scores(&SCENES, SEEDS);
-        println!("Held-out set");
+        println!("Original holdout set (now used for regression checks)");
         scores(&HELD_OUT, HELD_OUT_SEEDS);
         memory_sweep();
         edges();

@@ -27,9 +27,10 @@ this delay in parallel signals. Changing Attack alone sounds the same in
 both versions because they share the onset detector. Give Body and Texture
 different gains to hear the difference.
 
-Start with **TexturePhase**. It came closer to the desired edit on three of
-four held-out mixtures. TextureKalman had a slight edge on steady upper
-partials and used more CPU. See the [measurements](texture/README.md) and
+Start with **TexturePhase**. It tracked moving notes more closely in the
+controlled edits. Since v4 it smooths the split across nearby frequencies
+to reduce whistles on cymbals and room sound. Extreme solos can still
+sound watery. See the [measurements](texture/README.md) and
 [compare both with Chris’s original Kalman and Stonefire](listening/README.md).
 
 ## Build

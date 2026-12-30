@@ -10,9 +10,10 @@ against TextureKalman for the **same edit**.
 ## What you hear
 
 Each excerpt produces a dry reference and five renderings of each of two
-edits. The two Rust processors use identical windows, masks, latency, gain
-controls and Memory (86.6 ms). The source for the other three renderings
-is Chris Johnson’s unmodified C++.
+edits. Both Rust processors use the same windows, Attack detector, latency,
+gain controls and Memory (86.6 ms). They split the remaining energy between
+Body and Texture differently. The other three renderings use Chris Johnson’s
+unmodified C++.
 
 | File suffix | Body edit | Edge edit |
 | --- | --- | --- |

@@ -36,7 +36,7 @@ pub static MANUAL: &[Entry] = &[
         "Filter",
         "Separates sustained sound, attacks and texture using phase continuity between successive spectra.",
         "Start with all three levels at 0 dB. On a drum room or a plucked instrument, lower Texture by 3 dB to hear how this detector treats the wash. Attack uses the same detector in both versions. Lengthen Memory to average predictability over a longer interval.",
-        "It compares each bin with the previous observation rotated by the recent phase advance. A rise in stereo energy selects Attack. Predictability divides the rest between Body and Texture. Both channels receive the same gains on the original spectrum. Neutral levels return the input delayed by one analysis window.",
+        "A rise in stereo energy selects Attack. The detector uses recent phase changes to divide the rest between Body and Texture. It smooths that split over time and across nearby frequencies to reduce whistles in cymbal and room tails. Extreme solos can still sound watery. Both channels share the same gains. Neutral levels return the input delayed by one analysis window.",
     ),
     Entry::extension(
         4,
