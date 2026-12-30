@@ -162,6 +162,28 @@ mod tests {
     use airwindows_plus_lv2::normalized;
 
     #[test]
+    fn spectral_ruin_ports_recall_the_full_drive_setting() {
+        let registration = &EFFECTS[5];
+        assert_eq!(
+            registration.uri,
+            c"https://github.com/robhanlon22/rsAirwindowsPlus#SpectralRuin"
+        );
+        let desc = registration.descriptor().expect("spectral clipper");
+        // LV2 carries dB and percentages as floats. Tune is logarithmic
+        // and therefore carries normalized travel, with 187.5 Hz at 0.5.
+        let max_db = (20. * 64_f64.log10()) as f32;
+        let ports = [max_db, 0.5, 0., 100.];
+        let params = [1., 0.5, 0., 1.];
+        for (i, input) in ports.into_iter().enumerate() {
+            assert_eq!(normalized(desc, i, input), Some(params[i]));
+            assert_eq!(plain(desc, i, params[i]), input);
+        }
+        assert_eq!(plain(desc, 0, 0.), 0.);
+        assert_eq!(normalized(desc, 0, -1.), Some(0.));
+        assert_eq!(normalized(desc, 0, max_db + 1.), Some(1.));
+    }
+
+    #[test]
     fn every_plus_effect_has_one_uri_and_preserves_parameter_defaults() -> io::Result<()> {
         let (mut index, mut data) = (Vec::new(), Vec::new());
         export(&mut index, &mut data)?;

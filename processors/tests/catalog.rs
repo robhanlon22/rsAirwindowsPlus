@@ -60,6 +60,7 @@ fn spectral_ruin_keeps_its_session_identity_and_zero_delay() -> Result<(), Error
 fn spectral_ruin_drive_and_tune_readouts_recall_the_driven_sound() {
     let desc = find("SpectralRuin").expect("spectral clipper").descriptor();
     for (i, value, physical, unit) in [
+        (0, 0., 0., "dB"),
         (0, 1., 20. * 64_f64.log10(), "dB"),
         (1, 0., 46.875, "Hz"),
         (1, 0.5, 187.5, "Hz"),
@@ -68,7 +69,15 @@ fn spectral_ruin_drive_and_tune_readouts_recall_the_driven_sound() {
         (3, 1., 100., "%"),
     ] {
         assert_eq!(desc.unit(i), unit);
-        assert!((desc.params[i].plain(value) - physical).abs() < 1e-10);
+        let param = &desc.params[i];
+        assert!((param.numeric(value) - physical).abs() < 1e-10);
+        // CLAP uses normalized travel for Tune and physical units elsewhere.
+        let plain = if i == 1 { value } else { physical };
+        assert!((param.host_value(value) - plain).abs() < 1e-10);
+        assert_eq!(
+            param.normalize_host_value(plain).map(|x| x as f32),
+            Some(value as f32)
+        );
         let label = format!("{}{}{unit}", desc.display(i, value), desc.unit_separator(i));
         let parsed = desc.parse_display(i, &label).expect("readable setting");
         assert_eq!(parsed as f32, value as f32, "{label}");

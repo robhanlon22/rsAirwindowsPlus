@@ -52,7 +52,15 @@ impl State {
         let drive = self.drive.advance();
         let ruin = self.ruin.advance();
         let wet = self.wet.advance();
-        let input = dry.map(|x| x * drive);
+        // Extreme host values can swamp a sliding sum for another turn.
+        // Keep >72 dB of headroom on the wet input, preserving stereo ratios.
+        let peak = dry[0].abs().max(dry[1].abs());
+        let gain = if peak > 4096. {
+            drive * (4096. / peak)
+        } else {
+            drive
+        };
+        let input = dry.map(|x| x * gain);
         let mut output = self.current.tick(input, ruin);
 
         // Warm a second transform on live input. Finish any fade already
@@ -61,12 +69,17 @@ impl State {
             self.next.start(target);
             self.transition = self.next.len + fade;
         }
-        if self.transition != 0 {
+        if self.transition > fade {
+            self.next.warm(input);
+            self.transition -= 1;
+        } else if self.transition == fade && target == self.current.len {
+            // Wait until the fade boundary before canceling. Even sample-rate
+            // modulation can only start a new window once per turn.
+            self.transition = 0;
+        } else if self.transition != 0 {
             let next = self.next.tick(input, ruin);
             self.transition -= 1;
-            if self.transition < fade {
-                output = blend(output, next, 1. - self.transition as f64 / fade as f64);
-            }
+            output = blend(output, next, 1. - self.transition as f64 / fade as f64);
             if self.transition == 0 {
                 std::mem::swap(&mut self.current, &mut self.next);
             }

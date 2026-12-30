@@ -66,6 +66,22 @@ impl Spectrum {
         }
     }
 
+    // Fill a new window before crossfading. During the first turn there is
+    // no expiring sample and we don't yet need a second sum or an inverse.
+    pub(super) fn warm(&mut self, input: Frame) {
+        let pos = self.position;
+        self.history[pos] = input;
+        let mut phase = 0;
+        for bin in &mut self.active[..=self.len / 2] {
+            bin.add(input, self.phase[phase]);
+            phase += pos;
+            if phase >= self.len {
+                phase -= self.len;
+            }
+        }
+        self.position = if pos + 1 == self.len { 0 } else { pos + 1 };
+    }
+
     pub(super) fn tick(&mut self, input: Frame, ruin: f64) -> Frame {
         let pos = self.position;
         let n = self.len;
@@ -135,18 +151,14 @@ impl Spectrum {
 // Convex interpolation keeps the multiplier inside the unit circle.
 fn fold(radius: f64, ruin: f64) -> Frame {
     let phase = (radius - 1.) * 0.25;
-    let p = 4. * (phase - phase.floor());
+    // The wet-input headroom and window bound keep phase in 0..2^28.
+    let p = 4. * (phase - f64::from(phase as u32));
     let re = (p - 2.).abs() - 1.;
-    let im = if p < 2. {
-        1. - (p - 1.).abs()
-    } else {
-        (p - 3.).abs() - 1.
-    };
+    let im = ((p - 1.).abs() - 2.).abs() - 1.;
     let amount = 2. * ruin;
-    if amount <= 1. {
-        [1. + amount * (re.abs() - 1.), 0.]
-    } else {
-        let turn = amount - 1.;
-        [re.abs() + turn * (re - re.abs()), turn * im]
-    }
+    let turn = (amount - 1.).max(0.);
+    [
+        1. + amount.min(1.) * (re.abs() - 1.) + turn * (re - re.abs()),
+        turn * im,
+    ]
 }
