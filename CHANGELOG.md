@@ -4,6 +4,12 @@ Use the numbered `rsAirwindowsPlus-N.tar.gz` source archive from
 [Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases).
 Each repository numbers its builds independently.
 
+## [v6] — 2026-12-30
+
+- Added an [offline example](processors/examples/ruin_shape/README.md)
+  to compare gain matching and envelope restoration after SpectralRuin.
+  The plug-in and saved sessions sound the same as in v5.
+
 ## [v5] — 2026-12-30
 
 - Added rsSpectralRuin. It clips individual frequency bands without
@@ -37,6 +43,7 @@ Each repository numbers its builds independently.
   VST3, macOS AUv2 and Linux LV2 builds. Consolidated can include the five
   processors through its optional `plus` feature.
 
+[v6]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v6
 [v5]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v5
 [v4]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v4
 [v2]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v2

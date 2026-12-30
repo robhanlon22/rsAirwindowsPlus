@@ -28,6 +28,10 @@ sample and its history. There’s no lookahead or added delay. The sound
 can change with project rate. This is a distortion effect. Leave room
 for peaks after it.
 
+The [offline comparison](processors/examples/ruin_shape/README.md) lets
+you try automatic gain, a gate and different ways to bring back the
+shape and pitch of the kick.
+
 ## Compare the texture controls
 
 Loop a plucked instrument or a drum room. Start with the three levels at
