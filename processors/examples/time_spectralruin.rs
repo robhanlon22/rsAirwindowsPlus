@@ -16,11 +16,12 @@ fn main() -> Result<(), Error> {
                 ]
             })
             .collect();
-        for (name, tune, ruin) in [
-            ("crush", Some(0.5), 0.),
-            ("full", Some(0.5), 1.),
-            ("low", Some(0.), 1.),
-            ("sweep", None, 0.85),
+        for (name, tune, ruin, restore) in [
+            ("crush", Some(0.5), 0., 0.),
+            ("full", Some(0.5), 1., 0.),
+            ("signed", Some(0.5), 1., 1.),
+            ("low", Some(0.), 1., 1.),
+            ("sweep", None, 0.85, 1.),
         ] {
             let mut trials = [0_f64; 3];
             for trial in &mut trials {
@@ -41,7 +42,7 @@ fn main() -> Result<(), Error> {
                     }
                     let spacing = tune.unwrap_or_else(|| 0.025 * (1. + (i as f32 * 0.517).cos()));
                     fx.process(
-                        Controls::Shared(&[1., spacing, ruin, 1.]),
+                        Controls::Shared(&[1., spacing, ruin, 1., restore, 0.36]),
                         &mut left,
                         &mut right,
                     )?;

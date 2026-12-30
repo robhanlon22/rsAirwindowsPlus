@@ -1,8 +1,9 @@
-//! Audition output treatments after the unmodified SpectralRuin processor.
+//! Audition output treatments after the original SpectralRuin distortion.
 #![forbid(unsafe_code)]
 
 #[path = "../audio/mod.rs"]
 mod audio;
+#[path = "../../../plugins/spectral_ruin/src/restore.rs"]
 mod bands;
 mod match_gain;
 mod shape;
@@ -23,7 +24,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let drive = args.next().map(|v| v.parse()).transpose()?.unwrap_or(1.);
     let tune = args.next().map(|v| v.parse()).transpose()?.unwrap_or(0.5);
     let link = args.next().map(|v| v.parse::<f64>()).transpose()?;
-    let params = [drive, tune, ruin, 1.];
+    // All treatments start from the v5 carrier. Apply restoration only once.
+    let params = [drive, tune, ruin, 1., 0., 0.36];
     if args.next().is_some()
         || link.is_some_and(|v| mode != "signed" || !(0.0..=1.0).contains(&v))
         || params.iter().any(|p| !(0.0..=1.0).contains(p))
@@ -75,8 +77,8 @@ fn treatment(mode: &str, rate: f64, link: f64) -> Result<Treatment, &'static str
             } else {
                 bands::Bass::Envelope
             };
-            let mut bands = bands::Processor::new(rate, bass, link);
-            Ok(Box::new(move |dry, wet| bands.tick(dry, wet)))
+            let mut bands = bands::Processor::new(rate, bass);
+            Ok(Box::new(move |dry, wet| bands.tick(dry, wet, link)))
         }
         _ => Err(USAGE),
     }

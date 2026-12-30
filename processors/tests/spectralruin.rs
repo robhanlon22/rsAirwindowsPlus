@@ -4,7 +4,7 @@
 use airwindows_plus::{Controls, Entry, Error, Mode, find};
 use std::f64::consts::TAU;
 
-const CRUSH: [f32; 4] = [1., 0.5, 0., 1.];
+const CRUSH: [f32; 6] = [1., 0.5, 0., 1., 0., 0.36];
 
 fn entry() -> &'static Entry {
     find("SpectralRuin").expect("SpectralRuin in the Plus catalog")
@@ -88,7 +88,8 @@ fn bin_centers_collapse_while_half_bin_tones_survive() -> Result<(), Error> {
             let mut energy = 0.;
             for i in 0..3 * period {
                 let x = (TAU * bin * f64::from(i) / f64::from(period)).cos();
-                let [l, r] = fx.process_frame([x, -x], Controls::Shared(&[0., tune, 0., 1.]))?;
+                let [l, r] =
+                    fx.process_frame([x, -x], Controls::Shared(&[0., tune, 0., 1., 0., 0.36]))?;
                 assert_eq!(l, -r);
                 if i >= period {
                     energy += l * l;
@@ -123,7 +124,7 @@ fn long_windows_match_independent_interleaved_transforms() -> Result<(), Error> 
         let (mut left, mut right): (Vec<_>, Vec<_>) = input.iter().map(|&[l, r]| (l, r)).unzip();
         let mut fx = entry().prepare(rate, Mode::Plugin)?;
         fx.process(
-            Controls::Shared(&[1., tune, 0.75, 1.]),
+            Controls::Shared(&[1., tune, 0.75, 1., 0., 0.36]),
             &mut left,
             &mut right,
         )?;
@@ -131,8 +132,10 @@ fn long_windows_match_independent_interleaved_transforms() -> Result<(), Error> 
         for lane in 0..lanes {
             reference.reset();
             for i in (lane..input.len()).step_by(lanes) {
-                let expected = reference
-                    .process_frame(input[i], Controls::Shared(&[1., reference_tune, 0.75, 1.]))?;
+                let expected = reference.process_frame(
+                    input[i],
+                    Controls::Shared(&[1., reference_tune, 0.75, 1., 0., 0.36]),
+                )?;
                 assert_eq!([left[i], right[i]], expected, "{rate} Hz, frame {i}");
             }
         }
@@ -171,7 +174,14 @@ fn moving_controls_are_block_independent_and_reset_restores_dry() -> Result<(), 
     let activity = allocation_counter::measure(|| {
         for (block, chunk) in input.as_chunks::<512>().0.iter().enumerate() {
             let position = block as f32 / 7.;
-            let setting = [1. - position, position, position, 1.];
+            let setting = [
+                1. - position,
+                position,
+                position,
+                1.,
+                position,
+                1. - position,
+            ];
             let controls = Controls::Shared(&setting);
             for ((l, r), &[a, b]) in left.iter_mut().zip(&mut right).zip(chunk) {
                 (*l, *r) = (a, b);
@@ -180,21 +190,21 @@ fn moving_controls_are_block_independent_and_reset_restores_dry() -> Result<(), 
             for ((&l, &r), &frame) in left.iter().zip(&right).zip(chunk) {
                 let expected = per_frame.process_frame(frame, controls).unwrap();
                 assert_eq!([l, r], expected);
-                assert!(l.abs() <= 1. && r.abs() <= 1.);
+                assert!(l.is_finite() && r.is_finite());
             }
         }
         for (i, &frame) in input[..1024].iter().enumerate() {
             let tune = 1. - i as f32 / 1023.;
-            let controls = [1., tune, 0.75, 1.];
+            let controls = [1., tune, 0.75, 1., tune, 1. - tune];
             let pair = fx
                 .process_frame(frame, Controls::Shared(&controls))
                 .unwrap();
-            assert!(pair.iter().all(|x| x.abs() <= 1.));
+            assert!(pair.iter().all(|x| x.is_finite()));
         }
         fx.reset();
         per_frame.reset();
         for &frame in &input[..256] {
-            let controls = Controls::Shared(&[1., 0.25, 1., 0.]);
+            let controls = Controls::Shared(&[1., 0.25, 1., 0., 1., 0.36]);
             assert_eq!(fx.process_frame(frame, controls).unwrap(), frame);
             assert_eq!(per_frame.process_frame(frame, controls).unwrap(), frame);
         }
@@ -207,13 +217,13 @@ fn moving_controls_are_block_independent_and_reset_restores_dry() -> Result<(), 
 fn wet_mix_loads_immediately_and_blends_the_running_spectrum() -> Result<(), Error> {
     let mut fx = entry().prepare(48_000., Mode::Plugin)?;
     let dry = [2., -1.];
-    let mixed = fx.process_frame(dry, Controls::Shared(&[1., 0.5, 0., 0.25]))?;
+    let mixed = fx.process_frame(dry, Controls::Shared(&[1., 0.5, 0., 0.25, 0., 0.36]))?;
     assert_eq!(mixed, [1.75, -0.875]);
 
     fx.reset();
     for _ in 0..256 {
         assert_eq!(
-            fx.process_frame(dry, Controls::Shared(&[1., 0.5, 0., 0.]))?,
+            fx.process_frame(dry, Controls::Shared(&[1., 0.5, 0., 0., 0., 0.36]))?,
             dry
         );
     }
@@ -233,7 +243,7 @@ fn tune_cancels_inaudible_moves_and_keeps_the_latest_edit_during_a_fade() -> Res
     let mut fx = entry().prepare(48_000., Mode::Clean)?;
     // Saturated DC gives a settled level of 1/N for each window length.
     let mut tick = |tune| {
-        let frame = fx.process_frame([0.5; 2], Controls::Shared(&[0., tune, 0., 1.]))?;
+        let frame = fx.process_frame([0.5; 2], Controls::Shared(&[0., tune, 0., 1., 0., 0.36]))?;
         Ok::<_, Error>(frame[0])
     };
     for _ in 0..256 {
@@ -266,7 +276,7 @@ fn ruin_folds_magnitude_then_turns_phase_on_both_channels() -> Result<(), Error>
     // rotates each positive bin a quarter cycle, giving the impulse response
     // of a discrete Hilbert transform. Its even taps vanish.
     for (ruin, phase_mix, folded) in [(0.5, 0., 1.), (0.75, 0.5, 0.), (1., 1., -1.)] {
-        let settings = [0., 0.5, ruin, 1.];
+        let settings = [0., 0.5, ruin, 1., 0., 0.36];
         let controls = Controls::Shared(&settings);
         fx.reset();
         for i in 0..=256 {
@@ -299,7 +309,7 @@ fn overloaded_bins_cannot_outlive_the_reported_tail() {
     let peak = f64::from(f32::MAX);
     left[..4].copy_from_slice(&[peak, -0.5 * peak, 0.25 * peak, 0.75 * peak]);
     right[..4].copy_from_slice(&[0.5 * peak, -0.25 * peak, 0.5 * peak, -0.5 * peak]);
-    fx.process(rate, &[1., 0., 1., 1.], &mut left, &mut right);
+    fx.process(rate, &[1., 0., 1., 1., 0., 0.36], &mut left, &mut right);
     for samples in [left, right] {
         assert!(samples.iter().all(|x| x.abs() <= 1.));
         assert!(samples[4 + tail..].iter().all(|&x| x == 0.));

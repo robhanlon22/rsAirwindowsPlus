@@ -43,7 +43,14 @@ fn spectral_ruin_keeps_its_session_identity_and_zero_delay() -> Result<(), Error
     let params: Vec<_> = desc.params.iter().map(|p| (p.name, p.default)).collect();
     assert_eq!(
         params,
-        [("Drive", 0.), ("Tune", 0.5), ("Ruin", 0.), ("Dry/Wet", 1.)]
+        [
+            ("Drive", 0.),
+            ("Tune", 0.5),
+            ("Ruin", 0.),
+            ("Dry/Wet", 1.),
+            ("Restore", 1.),
+            ("Link", 0.36)
+        ]
     );
     for (mode, minimum) in [(Mode::Clean, 8_000.), (Mode::Plugin, 44_100.)] {
         assert_eq!(entry.rates(mode)?, minimum..=192_000.);
@@ -67,6 +74,8 @@ fn spectral_ruin_drive_and_tune_readouts_recall_the_driven_sound() {
         (1, 1., 750., "Hz"),
         (2, 0., 0., "%"),
         (3, 1., 100., "%"),
+        (4, 1., 100., "%"),
+        (5, 0.36, 36., "%"),
     ] {
         assert_eq!(desc.unit(i), unit);
         let param = &desc.params[i];
