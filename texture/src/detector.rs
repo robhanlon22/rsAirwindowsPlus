@@ -343,6 +343,7 @@ mod tests {
         // its phase adds 12 to the squared error, even at full onset.
         assert_eq!(super::phase_error(4., 9., 1., 0.), 0.);
         assert_eq!(super::phase_error(16., 9., 1., 0.), 12.);
+        assert_eq!(super::phase_error(4., 9., 1., 2.25), 3.);
         assert_eq!(super::phase_error(4., 9., 1., 4.5), 4.);
     }
 

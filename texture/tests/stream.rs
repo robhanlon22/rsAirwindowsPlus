@@ -384,6 +384,37 @@ fn phase_limits_sidebands_on_nearby_sustained_tones() {
 }
 
 #[test]
+fn phase_keeps_a_repeated_note_in_body_after_the_attack() {
+    // A pluck at a zero crossing reinforces a quiet note of the same pitch.
+    // Measure how much of the decay survives in Body 75–195 ms later.
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    let delay = latency_frames(RATE) as usize;
+    let note = |i: usize| {
+        let t = i as f64 / RATE;
+        let gain = if t < 0.25 {
+            0.002
+        } else {
+            0.4 * (-(t - 0.25) / 0.12).exp()
+        };
+        gain * (TAU * 440. * t).sin()
+    };
+    let mut energy = 0.;
+    let mut projection = 0.;
+    let start = (0.325 * RATE) as usize + delay;
+    let end = (0.445 * RATE) as usize + delay;
+    for i in 0..end {
+        let body = phase.process([note(i); 2], 240., SOLO[0])[0];
+        if i >= start {
+            let dry = note(i - delay);
+            energy += dry * dry;
+            projection += dry * body;
+        }
+    }
+    let fraction = projection / energy;
+    assert!(fraction > 0.92, "Body share {fraction}");
+}
+
+#[test]
 fn phase_retains_the_same_history_when_leaving_neutral() {
     // The frequency fit is skipped at equal Body and Texture gains. That
     // shortcut must leave the next edit with the same history as an
