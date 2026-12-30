@@ -29,6 +29,9 @@ mod texture_phase;
 #[path = "../../plugins/texture_kalman/src/lib.rs"]
 mod texture_kalman;
 
+#[path = "../../plugins/spectral_ruin/src/lib.rs"]
+mod spectral_ruin;
+
 // These profiles preserve the original suite's graph-rate and seed support.
 static ENTRIES: &[Entry] = &[
     clip_only3_mod::DIRECT.with_seed().with_conversion(),
@@ -36,6 +39,7 @@ static ENTRIES: &[Entry] = &[
     slew4_mod::DIRECT.with_conversion(),
     texture_phase::DIRECT.with_conversion(),
     texture_kalman::DIRECT.with_conversion(),
+    spectral_ruin::DIRECT.at_graph_rate(),
 ];
 
 /// Iterate in stable order. Use the descriptor key when saving sessions.

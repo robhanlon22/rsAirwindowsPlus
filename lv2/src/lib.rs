@@ -49,6 +49,7 @@ pub static EFFECTS: &[Registration] = &[
     Registration::new(c"https://github.com/robhanlon22/rsAirwindows#Slew4Mod"),
     Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#TexturePhase"),
     Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#TextureKalman"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#SpectralRuin"),
 ];
 
 /// Plain values for linear controls and menus. Nonlinear controls retain

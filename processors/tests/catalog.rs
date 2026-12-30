@@ -14,7 +14,8 @@ fn select_by_stable_identity() {
             "Madoggy",
             "Slew4Mod",
             "TexturePhase",
-            "TextureKalman"
+            "TextureKalman",
+            "SpectralRuin"
         ]
     );
     for entry in entries() {
@@ -27,6 +28,50 @@ fn select_by_stable_identity() {
     }
     for upstream in ["Kalman", "Stonefire", "Slew4", "Mackity", "ClipOnly3"] {
         assert!(find(upstream).is_none());
+    }
+}
+
+#[test]
+fn spectral_ruin_keeps_its_session_identity_and_zero_delay() -> Result<(), Error> {
+    let entry = find("SpectralRuin").expect("spectral clipper");
+    let desc = entry.descriptor();
+    assert_eq!(desc.id(), "rsAirwindows.SpectralRuin");
+    assert_eq!(desc.key, 0x8210_30f2_ed7b_40d9_u64.to_be_bytes());
+    assert_eq!(desc.au_subtype(), *b"YS49");
+    assert_eq!(desc.parent, None);
+    assert_eq!(desc.setup_parameter(), None);
+    let params: Vec<_> = desc.params.iter().map(|p| (p.name, p.default)).collect();
+    assert_eq!(
+        params,
+        [("Drive", 0.), ("Tune", 0.5), ("Ruin", 0.), ("Dry/Wet", 1.)]
+    );
+    for (mode, minimum) in [(Mode::Clean, 8_000.), (Mode::Plugin, 44_100.)] {
+        assert_eq!(entry.rates(mode)?, minimum..=192_000.);
+        for rate in [minimum, 48_000., 96_000., 192_000.] {
+            assert_eq!(entry.activation_rate(rate, mode)?, rate);
+            assert_eq!(entry.latency_frames(rate, mode)?, 0);
+            assert!(desc.tail_at(rate).is_some());
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn spectral_ruin_drive_and_tune_readouts_recall_the_driven_sound() {
+    let desc = find("SpectralRuin").expect("spectral clipper").descriptor();
+    for (i, value, physical, unit) in [
+        (0, 1., 20. * 64_f64.log10(), "dB"),
+        (1, 0., 46.875, "Hz"),
+        (1, 0.5, 187.5, "Hz"),
+        (1, 1., 750., "Hz"),
+        (2, 0., 0., "%"),
+        (3, 1., 100., "%"),
+    ] {
+        assert_eq!(desc.unit(i), unit);
+        assert!((desc.params[i].plain(value) - physical).abs() < 1e-10);
+        let label = format!("{}{}{unit}", desc.display(i, value), desc.unit_separator(i));
+        let parsed = desc.parse_display(i, &label).expect("readable setting");
+        assert_eq!(parsed as f32, value as f32, "{label}");
     }
 }
 

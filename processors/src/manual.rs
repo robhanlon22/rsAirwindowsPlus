@@ -47,4 +47,13 @@ pub static MANUAL: &[Entry] = &[
         "Start with all three levels at 0 dB. On a drum room or a plucked instrument, lower Texture by 3 dB to hear how this detector treats the wash. Attack uses the same detector in both versions. Lengthen Memory to average predictability over a longer interval.",
         "It predicts each bin from a complex state and updates its uncertainty after measuring the prediction error. A rise in stereo energy selects Attack. Predictability divides the rest between Body and Texture. Both channels receive the same gains on the original spectrum. Neutral levels return the input delayed by one analysis window.",
     ),
+    Entry::extension(
+        5,
+        &super::spectral_ruin::DESCRIPTOR.metadata,
+        "spectral_ruin",
+        "Distortion",
+        "Clips individual frequencies as the sound arrives. Sustained notes can recede while drum hits cut through.",
+        "Turn down your monitors and loop a bass line with drums. Set Dry/Wet to 100%, leave Ruin at 0% and set Tune to 187.5 Hz. Push Drive all the way up for a dense crush. Sweep Tune slowly to hear individual harmonics fall away. Raise Ruin to fold the spectrum and change its phase, or blend back the original with Dry/Wet.",
+        "Tune sets the spacing of the frequency bins. At 48 kHz, 187.5 Hz uses the current sample and the previous 255. Drive multiplies the input by up to 64 before clipping. Each bin takes its gain from the louder channel. The processor reconstructs only the current sample, so there is no lookahead or added delay.",
+    ),
 ];
