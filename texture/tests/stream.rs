@@ -395,6 +395,34 @@ fn phase_limits_sidebands_on_nearby_sustained_tones() {
 }
 
 #[test]
+fn phase_keeps_bass_and_its_nyquist_mirror_in_body() {
+    // The positive and negative frequency lobes overlap at the edges.
+    for hz in [25., 40., RATE / 2. - 40., RATE / 2. - 25.] {
+        let tone: Vec<_> = (0..48_000)
+            .map(|i| [(TAU * hz * f64::from(i) / RATE).sin(); 2])
+            .collect();
+        let scores = fractions(Detector::Phase, &tone);
+        assert!(scores[0] > 0.95, "{hz} Hz {scores:?}");
+    }
+}
+
+#[test]
+fn phase_keeps_off_grid_impulses_local_under_extreme_edits() {
+    let delay = latency_frames(RATE) as usize;
+    let mut phase = Texture::new(RATE, Detector::Phase);
+    for offset in [0, 37, 85, 255] {
+        phase.reset();
+        for i in 0..4 * delay {
+            let x = if i == delay + offset { 1. } else { 0. };
+            let y = phase.process([x, 0.], 32., ROUNDED);
+            if i != 2 * delay + offset {
+                close(y, [0.; 2]);
+            }
+        }
+    }
+}
+
+#[test]
 fn phase_keeps_a_repeated_note_in_body_after_the_attack() {
     // A pluck at a zero crossing reinforces a quiet note of the same pitch.
     // Measure how much of the decay survives in Body 75–195 ms later.

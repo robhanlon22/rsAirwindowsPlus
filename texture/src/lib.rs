@@ -26,7 +26,7 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-use detector::Bin;
+use detector::{Bin, EdgePairs};
 use rustfft::{Fft, FftPlanner, num_complex::Complex64};
 
 /// How to predict a bin from its previous observations.
@@ -96,6 +96,7 @@ pub struct Texture {
     spectrum: Box<[Complex64]>,
     scratch: Box<[Complex64]>,
     bins: Box<[Bin]>,
+    edges: EdgePairs,
     cursor: usize,
     control_sum: [f64; 4],
 }
@@ -144,6 +145,7 @@ impl Texture {
             spectrum: buffer(CAPACITY),
             scratch: buffer(scratch_len),
             bins: vec![Bin::default(); CAPACITY / 2 + 1].into_boxed_slice(),
+            edges: EdgePairs::default(),
             cursor: 0,
             control_sum: [0.0; 4],
         }
@@ -157,6 +159,7 @@ impl Texture {
         self.input[..size].fill(Complex64::ZERO);
         self.output[..size].fill(Complex64::ZERO);
         self.bins[..=size / 2].fill(Bin::default());
+        self.edges = EdgePairs::default();
     }
 
     /// Reset on a change of sample rate. Repeated calls at the same rate are free of side effects.
@@ -229,6 +232,7 @@ impl Texture {
         });
         detector::apply(
             &mut self.bins[..=size / 2],
+            &mut self.edges,
             spectrum,
             self.detector,
             hop as f64 * 1000.0 / self.rate,

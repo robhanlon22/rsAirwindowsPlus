@@ -41,12 +41,14 @@ impl Smoothing {
     }
 }
 
+// Normalized Hann inner products at offsets of one and two hops.
+const R1: f64 = 0.659_154_943_093_148_7;
+const R2: f64 = 1.0 / 6.0;
+
 // Expected prediction error for unit white noise, in the constant-gain
 // bin-center model. Quarter-hop Hann windows correlate at lags 1, 2 and 3.
 // In a moving bin this is a calibration, not a probability.
 fn noise_factor(gain: f64) -> f64 {
-    const R1: f64 = 0.659_154_943_093_148_7;
-    const R2: f64 = 1.0 / 6.0;
     const R3: f64 = 2.0 / 3.0 - R1;
     let retain = 1.0 - gain;
     let cross = gain * (R1 + retain * (R2 + retain * R3));
@@ -107,6 +109,61 @@ fn release_complex(x: Complex64) -> Complex64 {
     Complex64::new(release(x.re), release(x.im))
 }
 
+// Near DC and Nyquist a real tone contributes both counter-rotating
+// phasors to a bin. A single rotation cannot follow their sum. Keep an
+// extra observation only for the two bins at each end of the spectrum.
+#[derive(Default)]
+pub(super) struct EdgePairs {
+    low: [Pair; 2],
+    high: [Pair; 2],
+}
+
+#[derive(Default)]
+struct Pair {
+    older: Stereo,
+    cross: f64,
+    power: f64,
+    frames: u8,
+}
+
+impl Pair {
+    // Both rotations obey x[n] + x[n-2] = c x[n-1] with c = 2 cos(angle).
+    // Estimate one real coefficient for both channels by weighted least
+    // squares. Score each observation with the preceding fit only.
+    fn observe(&mut self, x: Stereo, last: Stereo, distance: usize, alpha: f64) -> Option<f64> {
+        if energy(x) < FLOOR {
+            *self = Self::default();
+            return None;
+        }
+        let older = std::mem::replace(&mut self.older, last);
+        self.frames = self.frames.saturating_add(1);
+        if self.frames < 3 {
+            return None;
+        }
+        let c = (self.cross / (self.power + FLOOR)).clamp(-2.0, 2.0);
+        let sum = [x[0] + older[0], x[1] + older[1]];
+        let dot = (sum[0] * last[0].conj() + sum[1] * last[1].conj()).re;
+        self.cross = release(self.cross + alpha * (dot - self.cross));
+        self.power = release(self.power + alpha * (energy(last) - self.power));
+        // An isolated impulse occupies at most four overlapping windows.
+        // Wait for two complete observations of the recurrence so a click
+        // keeps the same treatment across the entire spectrum.
+        if self.frames <= 4 {
+            return None;
+        }
+        let error = [sum[0] - last[0] * c, sum[1] - last[1] * c];
+        // White-noise power of [1, -c, 1] on overlapping Hann frames.
+        // One bin in, a quarter-hop rotates by ±π/2. The lag-one real
+        // correlation vanishes and the lag-two term changes sign.
+        let scale = if distance == 0 {
+            2.0 + c * c + 2.0 * R2 - 4.0 * c * R1
+        } else {
+            2.0 + c * c - 2.0 * R2
+        };
+        Some(energy(error) / scale)
+    }
+}
+
 // During an onset, a jump in level alone can bury the pitched decay in
 // Texture for the entire Memory interval. Rotation preserves the previous
 // norm, so the squared change in norm is the part of the prediction error
@@ -139,7 +196,55 @@ impl Bin {
         gain
     }
 
-    fn observe(&mut self, x: Stereo, detector: Detector, time: &Smoothing) {
+    fn rotation_noise(
+        &mut self,
+        x: Stereo,
+        previous_power: f64,
+        detector: Detector,
+        time: &Smoothing,
+    ) -> Option<f64> {
+        let strength = self.cross.norm_sqr();
+        if strength <= FLOOR * FLOOR {
+            return None;
+        }
+        let power = self.evidence.instant;
+        let rotation = self.cross / strength.sqrt();
+        let prior = match detector {
+            Detector::Phase => self.last,
+            Detector::Kalman => self.estimate,
+        };
+        let predicted = prior.map(|z| z * rotation);
+        let error = [x[0] - predicted[0], x[1] - predicted[1]];
+        let error_power = energy(error);
+        Some(match detector {
+            Detector::Phase => {
+                let residual =
+                    phase_error(error_power, power, previous_power, self.evidence.baseline);
+                residual * noise_factor(1.0)
+            }
+            Detector::Kalman => {
+                let gain = self.kalman_gain(time);
+                let single = [
+                    x[0] - self.last[0] * rotation,
+                    x[1] - self.last[1] * rotation,
+                ];
+                let observed = energy(single) * noise_factor(1.);
+                self.observation_noise = release(
+                    self.observation_noise + time.memory * (observed - self.observation_noise),
+                );
+                self.innovation_power = release(
+                    self.innovation_power + time.memory * (error_power - self.innovation_power),
+                );
+                self.estimate = [
+                    release_complex(predicted[0] + error[0] * gain),
+                    release_complex(predicted[1] + error[1] * gain),
+                ];
+                error_power * noise_factor(gain)
+            }
+        })
+    }
+
+    fn observe(&mut self, x: Stereo, detector: Detector, time: &Smoothing, paired: Option<f64>) {
         let power = energy(x);
         if power < FLOOR {
             *self = Self::default();
@@ -150,42 +255,8 @@ impl Bin {
         self.evidence.baseline = self.envelope;
         self.envelope += time.envelope * (power - self.envelope);
 
-        let strength = self.cross.norm_sqr();
-        if strength > FLOOR * FLOOR {
-            let rotation = self.cross / strength.sqrt();
-            let prior = match detector {
-                Detector::Phase => self.last,
-                Detector::Kalman => self.estimate,
-            };
-            let predicted = prior.map(|z| z * rotation);
-            let error = [x[0] - predicted[0], x[1] - predicted[1]];
-            let error_power = energy(error);
-            let noise = match detector {
-                Detector::Phase => {
-                    let residual =
-                        phase_error(error_power, power, previous_power, self.evidence.baseline);
-                    residual * noise_factor(1.0)
-                }
-                Detector::Kalman => {
-                    let gain = self.kalman_gain(time);
-                    let single = [
-                        x[0] - self.last[0] * rotation,
-                        x[1] - self.last[1] * rotation,
-                    ];
-                    let observed = energy(single) * noise_factor(1.);
-                    self.observation_noise = release(
-                        self.observation_noise + time.memory * (observed - self.observation_noise),
-                    );
-                    self.innovation_power = release(
-                        self.innovation_power + time.memory * (error_power - self.innovation_power),
-                    );
-                    self.estimate = [
-                        release_complex(predicted[0] + error[0] * gain),
-                        release_complex(predicted[1] + error[1] * gain),
-                    ];
-                    error_power * noise_factor(gain)
-                }
-            };
+        let noise = paired.or_else(|| self.rotation_noise(x, previous_power, detector, time));
+        if let Some(noise) = noise {
             self.evidence.noise =
                 release(self.evidence.noise + time.memory * (noise - self.evidence.noise));
             self.evidence.power += time.memory * (power - self.evidence.power);
@@ -301,6 +372,7 @@ fn group_predictions(bins: &mut [Bin], hop_ms: f64) {
 
 pub(super) fn apply(
     bins: &mut [Bin],
+    edges: &mut EdgePairs,
     spectrum: &mut [Complex64],
     detector: Detector,
     hop_ms: f64,
@@ -314,7 +386,18 @@ pub(super) fn apply(
         // are L+iR and L-iR, preserving stereo inner products up to scale.
         let mirror = (size - k) & (size - 1);
         let x = [spectrum[k], spectrum[mirror].conj()];
-        bin.observe(x, detector, &time);
+        let distance = k.min(size / 2 - k);
+        let paired = if detector == Detector::Phase && distance < 2 {
+            let pair = if k < 2 {
+                &mut edges.low[distance]
+            } else {
+                &mut edges.high[distance]
+            };
+            pair.observe(x, bin.last, distance, time.envelope)
+        } else {
+            None
+        };
+        bin.observe(x, detector, &time, paired);
     }
 
     for k in 0..bins.len() {
@@ -396,7 +479,7 @@ mod tests {
             let time = Smoothing::new(5., 85., model);
             let mut bin = Bin::default();
             for x in [Complex64::ONE, Complex64::I, Complex64::ONE] {
-                bin.observe([x, Complex64::ZERO], model, &time);
+                bin.observe([x, Complex64::ZERO], model, &time, None);
             }
             // A 90° advance predicted -1, the new observation was +1.
             // Using this frame's increment would suppress this error entirely.
@@ -410,7 +493,7 @@ mod tests {
             let time = Smoothing::new(5., 85., model);
             let mut bin = Bin::default();
             for _ in 0..8192 {
-                bin.observe([Complex64::ONE; 2], model, &time);
+                bin.observe([Complex64::ONE; 2], model, &time, None);
                 bin.classify(bin.evidence, &time);
             }
             assert_eq!(bin.attack, 0.);
