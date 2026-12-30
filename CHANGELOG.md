@@ -4,6 +4,16 @@ Use the numbered `rsAirwindowsPlus-N.tar.gz` source archive from
 [Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases).
 Each repository numbers its builds independently.
 
+## [v7] — 2026-12-30
+
+- Added Restore and Link to rsSpectralRuin. Restore starts at 100% to
+  bring back the pitch of the kick and the rhythm of a snare roll.
+  Raise Link from its default of 36% to let more of the hiss through
+  between hits. Turn Restore down to 0% for the v5 and v6 sound.
+- Back up projects before upgrading. Older four-control settings may
+  fail to load, and bypass automation can move to a different control.
+  [Check your settings](docs/manual/index.md#sessions) before saving.
+
 ## [v6] — 2026-12-30
 
 - Added an [offline example](processors/examples/ruin_shape/README.md)
@@ -43,6 +53,7 @@ Each repository numbers its builds independently.
   VST3, macOS AUv2 and Linux LV2 builds. Consolidated can include the five
   processors through its optional `plus` feature.
 
+[v7]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v7
 [v6]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v6
 [v5]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v5
 [v4]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v4

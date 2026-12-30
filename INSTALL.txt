@@ -28,6 +28,10 @@ Windows
 Moving existing projects
 ------------------------
 
+rsSpectralRuin gained Restore and Link in v7. Older four-control presets
+may fail to load. For the old sound, set Restore to 0% and check any
+bypass automation before saving a new copy of the project.
+
 rsClipOnly3Mod, rsMadoggy and rsSlew4Mod keep their original effect IDs,
 controls and settings. Back up the old plug-ins first. Use one copy of
 each effect in a given format and rescan after replacing it. A different

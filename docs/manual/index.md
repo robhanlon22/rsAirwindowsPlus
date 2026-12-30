@@ -8,7 +8,7 @@ change what you hear in each band.
 <h2 id="choose">Choose an effect</h2>
 
 - [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/)
-  can crush a drum loop and make individual bass notes fall away.
+  can turn a snare roll into static and bring back the pitch of a kick.
   [Try it on a kick and bass](#crush).
 - [TexturePhase](https://robhanlon22.github.io/rsAirwindows/plugins/texturephase/)
   and [TextureKalman](https://robhanlon22.github.io/rsAirwindows/plugins/texturekalman/)
@@ -24,8 +24,9 @@ change what you hear in each band.
   softens the stick strike on a hi-hat while leaving the top end of
   the dry sound alone.
 
-If you used one of the last three in an earlier version of rsAirwindows,
-[check your format](#sessions) before replacing it.
+If you used SpectralRuin before v7 or one of the last three in an
+earlier version of rsAirwindows, [check your project](#sessions)
+before upgrading.
 
 <h2 id="download">Get the source</h2>
 
@@ -63,21 +64,31 @@ Create the folder if needed. The effects use your host’s controls.
 You can keep the suite’s LV2 bundle alongside this one from rsAirwindows
 v694 onward. Older bundles list three of the same effects.
 
-<h2 id="crush">Make a bass note disappear</h2>
+<h2 id="crush">Lose a bass note and bring it back</h2>
 
 Turn down your monitors first. A quiet attack can come back at full
-level. Put a trim after SpectralRuin so you can match the bypass level.
+level. SpectralRuin doesn’t limit the output peaks. Put a trim after
+it so you can match the bypass level as you change the settings.
 
-1. In a 48 kHz project, loop a kick drum and a sustained bass note.
-   Leave **Tune** at 187.5 Hz, **Ruin** at 0%, and **Dry/Wet** at 100%.
+1. In a 48 kHz project, loop a drum break over a sustained bass note.
+   Turn **Restore** down to 0%. Leave **Tune** at 187.5 Hz, **Ruin**
+   at 0%, and **Dry/Wet** at 100%.
 2. Raise **Drive** slowly. At the top of its range, the plug-in
    multiplies the input by 64. Listen to the front of the kick
    and the buzz that follows it.
 3. Sweep **Tune** a little at a time. Listen for a spot where the bass
    drops away. Try a different note without moving **Tune**.
-4. Bring **Ruin** up to 50% to fold the peaks back on themselves.
-   Keep going to hear the phase change. Lower **Dry/Wet** to bring back
-   the original bass.
+4. Return **Tune** to 187.5 Hz. Bring **Ruin** up to 50% to fold the
+   peaks back on themselves. Keep going to hear the phase change.
+5. Leave **Dry/Wet** all the way up. Raise **Restore** to its default
+   of 100%. Listen for the pitch of the kick and the space between
+   snare hits. Lower **Dry/Wet** to hear how mixing in the original
+   recording sounds different.
+6. Return **Dry/Wet** to 100%. Set **Link** to 0% so the five upper
+   bands follow the beat separately. Turn it up until the hi-hat
+   starts to run into the snare. At 100%, everything above 300 Hz
+   follows one envelope. Try 36%, the default, for a little of that
+   wash without losing the roll.
 
 [Meltdown](https://robhanlon22.github.io/rsAirwindows/plugins/meltdown/)
 takes its peaks from the audio buffer. SpectralRuin uses the sound up
@@ -121,10 +132,17 @@ Plus build for projects that use any of these effects.
 
 <h2 id="sessions">Open an older project</h2>
 
-Back up the project and the old plug-ins. ClipOnly3Mod, Madoggy, and
-Slew4Mod keep their original IDs and controls. Use the same format,
-keep just one copy of each plug-in, and check the settings after a
-rescan. For a Consolidated session, use Consolidated with Plus enabled.
+Back up the project and the old plug-ins. For **SpectralRuin** in
+Plus v5 or v6, write down **Drive**, **Tune**, **Ruin** and **Dry/Wet**
+before updating. The plug-in keeps its name and ID, but a host can
+reject the old four-control preset or apply bypass automation to
+**Restore**. To recreate the old sound, enter the four settings, set
+**Restore** to 0% and check the bypass lane before saving a new copy.
+
+ClipOnly3Mod, Madoggy, and Slew4Mod keep their original IDs and
+controls. Use the same format, keep just one copy of each plug-in,
+and check the settings after a rescan. For a Consolidated session,
+use Consolidated with Plus enabled.
 
 For an individual AUv3 or VCV Rack module from the old suite, keep
 the v693 package. Those formats used a shared bundle. An individual

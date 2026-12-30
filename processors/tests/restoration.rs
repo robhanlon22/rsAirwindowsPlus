@@ -117,3 +117,86 @@ fn signed_bass_recovers_the_note_at_full_ruin() {
         }
     }
 }
+
+#[test]
+fn automation_keeps_both_upper_envelopes_warm_through_dry_and_raw_passages() {
+    let desc = find("SpectralRuin").unwrap().descriptor();
+    let mut fx = (desc.activate)(RATE);
+    let mut raw = (desc.activate)(RATE);
+    let mut separate = (desc.activate)(RATE);
+    let mut linked = (desc.activate)(RATE);
+    let [left, right] = stimulus(2048);
+    // Leave each endpoint idle for longer than a ramp, then hear it
+    // immediately. Every 3 ms fade must follow the running references.
+    let mut previous = [0., 0., 1.];
+    for (step, target) in [
+        previous,
+        [1., 1., 0.],
+        [1., 1., 1.],
+        [1., 0., 0.],
+        [1., 1., 1.],
+        [1., 1., 0.],
+        [0., 1., 1.],
+        [1., 1., 0.],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for j in 0..256 {
+            let i = 256 * step + j;
+            let tick = |processor: &mut dyn airwindows_dsp::Effect,
+                        [wet, restore, link]: [f32; 3]| {
+                let (mut l, mut r) = ([left[i]], [right[i]]);
+                processor.process(RATE, &[1., 0.5, 1., wet, restore, link], &mut l, &mut r);
+                [l[0], r[0]]
+            };
+            let actual = tick(&mut *fx, target);
+            let a = tick(&mut *raw, [1., 0., 0.]);
+            let b = tick(&mut *separate, [1., 1., 0.]);
+            let c = tick(&mut *linked, [1., 1., 1.]);
+            let fade = (j + 1).min(144) as f64 / 144.;
+            let [wet, restore, link] = std::array::from_fn(|k| {
+                f64::from(previous[k]) * (1. - fade) + f64::from(target[k]) * fade
+            });
+            for (ch, dry) in [left[i], right[i]].into_iter().enumerate() {
+                let signed = b[ch] + link * (c[ch] - b[ch]);
+                let processed = a[ch] + restore * (signed - a[ch]);
+                let expected = dry + wet * (processed - dry);
+                assert!((actual[ch] - expected).abs() < 1e-12, "frame {i}");
+            }
+        }
+        previous = target;
+    }
+}
+
+#[test]
+fn restoration_is_causal_and_clears_after_overload_at_all_rates() {
+    let desc = find("SpectralRuin").unwrap().descriptor();
+    let mut fx = (desc.activate)(RATE);
+    let settings = [1., 0., 0., 1., 1., 0.36];
+    for rate in [
+        8_000., 16_000., 22_050., 44_100., 48_000., 96_000., 192_000.,
+    ] {
+        let tail = desc.tail_at(rate).unwrap() as usize;
+        let mut left = vec![0.; tail + 300];
+        let mut right = left.clone();
+        left[0] = 0.25;
+        right[0] = -0.125;
+        left[40] = f64::from(f32::MAX);
+        right[40] = -left[40];
+        fx.process(rate, &settings, &mut left, &mut right);
+        assert!(left[0] > 0. && right[0] < 0.);
+        for samples in [&left, &right] {
+            assert!(samples.iter().all(|x| x.is_finite()));
+            assert!(samples[41 + tail..].iter().all(|&x| x == 0.), "{rate} Hz");
+        }
+        fx.reset();
+        let mut prefix = [0.; 40];
+        let mut other = prefix;
+        prefix[0] = 0.25;
+        other[0] = -0.125;
+        fx.process(rate, &settings, &mut prefix, &mut other);
+        assert_eq!(prefix, left[..40]);
+        assert_eq!(other, right[..40]);
+    }
+}

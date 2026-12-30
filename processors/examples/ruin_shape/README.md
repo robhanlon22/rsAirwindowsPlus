@@ -1,9 +1,10 @@
 # Listen to SpectralRuin at the same level
 
 Turn down your monitors before playing any raw render. Drive can add a
-lot of level. These are offline experiments with the existing processor.
-They leave the plug-in, its presets and the sound of existing sessions
-alone.
+lot of level. In v7 you can hear the `signed` version in the plug-in.
+Set Restore to 100% and start with Link at 36%. Turn Restore down to
+0% to hear the original `current` version. The three other treatments
+are available here for offline comparisons.
 
 Try a chopped break with a gap in the snare roll. Turn Drive all the
 way up and leave Tune at 187.5 Hz. At 0% Ruin, listen to the metallic
@@ -72,7 +73,9 @@ Switch halfway through a sustained note as well as on the beat.
 ## How it works
 
 Each detector compares the dry signal with the output of the same
-[SpectralRuin](../../../plugins/spectral_ruin/src/lib.rs) instance.
+[SpectralRuin](../../../plugins/spectral_ruin/src/lib.rs) instance
+with Restore at 0%. The `bands` and `signed` treatments share the
+[filters](../../../plugins/spectral_ruin/src/restore.rs) with the plug-in.
 The treatments share gain between left and right. None adds lookahead
 or a block of delay. The filters have phase shift and a short decay.
 A gain bound on one band does not limit the recombined peaks.
