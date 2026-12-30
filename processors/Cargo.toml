@@ -16,6 +16,10 @@ name = "export_catalog"
 required-features = ["manual"]
 test = true
 
+[[example]]
+name = "ruin_shape"
+test = true
+
 [features]
 manual = ["dep:airwindows-manual"]
 
