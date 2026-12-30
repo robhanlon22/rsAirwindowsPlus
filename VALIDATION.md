@@ -68,7 +68,7 @@ These results concern the migration. Future changes still need regression tests.
 ## Texture experiment
 
 The [controlled comparison](texture/README.md) uses known components,
-held-out mixtures and identical masks. The [listening comparison](listening/README.md)
+identical edits and a common Attack detector. The [listening comparison](listening/README.md)
 uses the original C++ Kalman and Stonefire processors. The
 [registry tests](processors/tests/catalog.rs) also verify neutral delay,
 reset, memory and gain mapping, detector selection, unique identities,

@@ -474,6 +474,22 @@ mod tests {
     }
 
     #[test]
+    fn edge_pairs_score_the_new_observation_with_the_previous_fit() {
+        let mut pair = super::Pair::default();
+        let mut last = [Complex64::ZERO; 2];
+        let one = [Complex64::ONE, Complex64::ZERO];
+        let minus = [-Complex64::ONE, Complex64::ZERO];
+        // +1, +1, -1, -1 repeats for a coefficient of zero.
+        for x in [one, one, minus, minus] {
+            assert_eq!(pair.observe(x, last, 0, 0.25), None);
+            last = x;
+        }
+        // A -1 instead of +1 has squared error 4 and Hann noise scale 7/3.
+        let noise = pair.observe(minus, last, 0, 0.25).unwrap();
+        assert!((noise - 12.0 / 7.0).abs() < 1e-12);
+    }
+
+    #[test]
     fn a_reversed_phase_increment_is_an_error_in_both_models() {
         for model in [Detector::Phase, Detector::Kalman] {
             let time = Smoothing::new(5., 85., model);
