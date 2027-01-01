@@ -15,7 +15,12 @@ fn select_by_stable_identity() {
             "Slew4Mod",
             "TexturePhase",
             "TextureKalman",
-            "SpectralRuin"
+            "SpectralRuin",
+            "Spit",
+            "Friction",
+            "Beating",
+            "Fray",
+            "Afterimage",
         ]
     );
     for entry in entries() {

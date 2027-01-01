@@ -113,23 +113,10 @@ impl Spectrum {
         }
     }
 
-    // Fill a new window before crossfading. During the first turn there is
-    // no expiring sample and we don't yet need a second sum or an inverse.
+    // Track new input without paying for the inverse while bypassed
+    // or priming the next grid ahead of a change in tuning.
     pub(super) fn warm(&mut self, input: Frame) {
-        let pos = self.position / self.grid.lanes;
-        self.history[self.position] = input;
-        let mut phase = 0;
-        for bin in &mut self.active[self.grid.range(self.position)] {
-            bin.add(input, self.phase[phase]);
-            phase += pos;
-            if phase >= self.grid.points {
-                phase -= self.grid.points;
-            }
-        }
-        self.position += 1;
-        if self.position == self.grid.period() {
-            self.position = 0;
-        }
+        self.advance(input, |_, _, _| {});
     }
 
     // Supply the phase for reconstruction at the newest sample only.

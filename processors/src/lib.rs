@@ -8,7 +8,7 @@
 #![cfg(not(test))]
 #![expect(
     clippy::duplicate_mod,
-    reason = "the two standalone plug-ins share one adapter instantiated with different detector constants"
+    reason = "standalone effects share the texture adapter and the sliding transform"
 )]
 
 pub use airwindows_dsp::{
@@ -32,6 +32,17 @@ mod texture_kalman;
 #[path = "../../plugins/spectral_ruin/src/lib.rs"]
 mod spectral_ruin;
 
+#[path = "../../plugins/afterimage/src/lib.rs"]
+mod afterimage;
+#[path = "../../plugins/beating/src/lib.rs"]
+mod beating;
+#[path = "../../plugins/fray/src/lib.rs"]
+mod fray;
+#[path = "../../plugins/friction/src/lib.rs"]
+mod friction;
+#[path = "../../plugins/spit/src/lib.rs"]
+mod spit;
+
 // These profiles preserve the original suite's graph-rate and seed support.
 static ENTRIES: &[Entry] = &[
     clip_only3_mod::DIRECT.with_seed().with_conversion(),
@@ -40,6 +51,11 @@ static ENTRIES: &[Entry] = &[
     texture_phase::DIRECT.with_conversion(),
     texture_kalman::DIRECT.with_conversion(),
     spectral_ruin::DIRECT.at_graph_rate(),
+    spit::DIRECT.at_graph_rate(),
+    friction::DIRECT.at_graph_rate(),
+    beating::DIRECT.at_graph_rate(),
+    fray::DIRECT.at_graph_rate(),
+    afterimage::DIRECT.at_graph_rate(),
 ];
 
 /// Iterate in stable order. Use the descriptor key when saving sessions.

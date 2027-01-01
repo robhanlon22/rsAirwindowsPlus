@@ -24,6 +24,7 @@ test = true
 manual = ["dep:airwindows-manual"]
 
 [dependencies]
+rustfft = "6.4"
 airwindows-dsp = { workspace = true, features = ["direct"] }
 airwindows-texture.workspace = true
 airwindows-manual = { workspace = true, optional = true }

@@ -154,6 +154,7 @@ dependencies = [
  "airwindows-texture",
  "airwindows-validation",
  "allocation-counter",
+ "rustfft",
  "serde_json",
 ]
 
@@ -771,7 +772,56 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
+name = "rs-afterimage"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+ "rustfft",
+]
+
+[[package]]
+name = "rs-beating"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+]
+
+[[package]]
 name = "rs-clip-only3-mod"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+]
+
+[[package]]
+name = "rs-fray"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+]
+
+[[package]]
+name = "rs-friction"
 version = "0.0.0"
 dependencies = [
  "airwindows-au",
@@ -808,6 +858,18 @@ dependencies = [
 
 [[package]]
 name = "rs-spectral-ruin"
+version = "0.0.0"
+dependencies = [
+ "airwindows-au",
+ "airwindows-clap",
+ "airwindows-dsp",
+ "airwindows-validation",
+ "airwindows-vst3",
+ "allocation-counter",
+]
+
+[[package]]
+name = "rs-spit"
 version = "0.0.0"
 dependencies = [
  "airwindows-au",
