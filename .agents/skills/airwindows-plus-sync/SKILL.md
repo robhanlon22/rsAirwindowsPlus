@@ -41,6 +41,11 @@ revision separately if the change will require a downstream update.
 
 ## Decide what belongs here
 
+Use the [porting notes](../../../PORTING.md) to trace each parent,
+variant and original design. Check current listening notes against
+the [manual sources](../../../CONTRIBUTING.md#write-a-listening-guide)
+before handing changes to Consolidated.
+
 Review the upstream intent, the old behavior and what users can hear.
 Follow [BeautifulRust’s port workflow](https://github.com/morganlinton/BeautifulRust/blob/355776404b0a115df476401f86e3cbe2bc9cd15d/skills/rust-port/SKILL.md)
 for behavior changes. Check the suite’s Airwindopedia and unmodified

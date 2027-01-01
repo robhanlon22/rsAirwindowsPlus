@@ -6,7 +6,7 @@
     "effects": [
       "ClipOnly3Mod"
     ],
-    "note": "The clipper keeps rsClipOnly3’s curve, tracks clipping per delayed sample, and limits the release when polarity flips. Moving Ceiling defaults to Off. Delay ranges from one sample at 44.1 kHz to five at 192 kHz."
+    "note": "Chris Johnson’s ClipOnly3 lowers the ceiling on sharp changes. In ClipOnly3Mod, Moving Ceiling starts at Off. Switch it to On to catch sharp attacks even below the clipping threshold."
   },
   {
     "records": [
@@ -15,7 +15,7 @@
     "effects": [
       "Madoggy"
     ],
-    "note": "rsMadoggy adds a 1202 input model to rsMackity and lets you choose 1×, 2×, 4×, or 8× oversampling. It opens with Input Circuit set to 1202 and Oversampling set to 4×."
+    "note": "Madoggy keeps the saturation curve from Chris Johnson’s Mackity. It adds a second input model based on the MS1202 schematic. Input Circuit starts on 1202."
   },
   {
     "records": [
@@ -24,41 +24,41 @@
     "effects": [
       "Slew4Mod"
     ],
-    "note": "This variant of rsSlew4 uses 4× oversampling below 88.2 kHz and 2× from 88.2 kHz up. It adds only the change from smoothing to the delayed dry signal. At 0% Slew Reduction, the dry signal keeps that delay."
+    "note": "Chris Johnson’s Slew4 smooths the waveform directly. Slew4Mod filters just the change made by smoothing and adds it to a delayed copy of the input. At 0% Slew Reduction, you hear that copy alone."
   },
   {
     "records": [],
     "effects": [
       "Madoggy"
     ],
-    "note": "With Input Circuit set to 1202, turning Input Trim all the way down during silence lets the simulated capacitors discharge. A loud spike is also less likely to suppress the next phrase."
+    "note": "With Input Trim at 0 dB, 1202 passes more of a quiet 20 Hz tone than Mackity. Raising Input Trim changes the bass response in 1202. The Mackity setting keeps its bass roll-off fixed."
   },
   {
     "records": [],
     "effects": [
       "Madoggy"
     ],
-    "note": "Changing Oversampling keeps the high-frequency drive and the recovery from a mute consistent with the original circuit timing. Only the saturation stage runs at the higher rate."
+    "note": "Stop playback before changing Oversampling. Only the saturation stage runs faster. At 1×, 2×, 4× and 8× the delay is 0, 64, 80 and 84 samples respectively. Switching Input Circuit to Mackity keeps the selected oversampling and delay."
   },
   {
     "records": [],
     "effects": [
       "ClipOnly3Mod"
     ],
-    "note": "Moving Ceiling keeps its attack and release times across project rates. The reported delay is one 44.1 kHz sample period, rounded up to a whole sample. That’s two samples at 48 kHz and five at 192 kHz."
+    "note": "Each delayed sample gets its own clipping decision. If the next peak swings hard in the opposite direction, the clipper limits how far it can pull the first peak back. Moving Ceiling checks the steeper change on either side of the peak."
   },
   {
     "records": [],
     "effects": [
       "Slew4Mod"
     ],
-    "note": "The anti-alias filter keeps its cutoff frequencies fixed as you change the project rate. The plug-in reports the combined filter and lookahead delay so the host can align the dry and processed tracks."
+    "note": "Slew4Mod smooths at 4× the project rate below 88.2 kHz and 2× from 88.2 kHz up. The low-pass filter keeps the same cutoff as you change the project rate."
   },
   {
     "records": [],
     "effects": [
       "Slew4Mod"
     ],
-    "note": "Each channel has its own detector. The detector and smoothing stages keep their 44.1 kHz timing as the project rate changes."
+    "note": "Slew4 looks ahead two samples at every project rate. Slew4Mod adjusts its lookahead and smoothing windows to keep the timing of the 44.1 kHz design. At 48 kHz the lookahead and filters together delay the output by 94 samples."
   }
 ]

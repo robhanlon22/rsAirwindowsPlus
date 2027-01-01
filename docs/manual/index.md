@@ -1,8 +1,14 @@
 # rsAirwindowsPlus
 
-Use these eleven effects on their own or in [Consolidated](#consolidated).
-Start with the sound you want to change. Each effect page has a
-listening guide, controls and an explanation of the signal path.
+Use Plus to distort the attack of a snare, widen a mono synth,
+or tune a reverb with a chord. [Build the individual plug-ins](#download)
+to put several effects in a row. To switch between them in one window,
+[include Plus in Consolidated](#consolidated).
+
+Eight effects began in Plus. Three are [variations on Airwindows](#variants).
+Each effect page has a listening guide, the controls and a description
+of the signal path. To compare levels as you listen, put
+[rsMeter](https://robhanlon22.github.io/rsAirwindows/meter/) after the effect.
 
 <h2 id="choose">Choose an effect</h2>
 
@@ -25,26 +31,40 @@ listening guide, controls and an explanation of the signal path.
   and [TextureKalman](https://robhanlon22.github.io/rsAirwindows/plugins/texturekalman/)
   let you bring up the ring of a cymbal or the wash around it.
   [Compare the two](#texture) at the same settings.
-- [ClipOnly3Mod](https://robhanlon22.github.io/rsAirwindows/plugins/cliponly3mod/)
-  rounds off clipped peaks. Switch on **Moving Ceiling** to catch
-  sharp attacks below the clipping threshold.
-- [Madoggy](https://robhanlon22.github.io/rsAirwindows/plugins/madoggy/)
-  lets you compare two mixer input circuits on a bass line.
-  Stop playback before changing **Oversampling**.
-- [Slew4Mod](https://robhanlon22.github.io/rsAirwindows/plugins/slew4mod/)
-  softens the stick strike on a hi-hat while leaving the top end of
-  the dry sound alone.
 
-If you used SpectralRuin before v7 or one of the last three in an
-earlier version of rsAirwindows, [check your project](#sessions)
-before upgrading.
+<h3 id="variants">Compare the three Airwindows variants</h3>
+
+Chris Johnson’s Airwindopedia entries describe the original effects
+in [rsAirwindows](https://robhanlon22.github.io/rsAirwindows/start/).
+The links below pair his descriptions with the Plus guides.
+
+- [ClipOnly3](https://robhanlon22.github.io/rsAirwindows/plugins/cliponly3/#airwindopedia)
+  lowers its ceiling on steep changes.
+  [ClipOnly3Mod](https://robhanlon22.github.io/rsAirwindows/plugins/cliponly3mod/)
+  starts with **Moving Ceiling** set to **Off**. Switch it to **On**
+  to catch sharp attacks below the clipping threshold.
+- [Mackity](https://robhanlon22.github.io/rsAirwindows/plugins/mackity/#airwindopedia)
+  models a mixer input.
+  [Madoggy](https://robhanlon22.github.io/rsAirwindows/plugins/madoggy/)
+  adds a second input circuit and a choice of oversampling rates.
+  Stop playback before changing **Oversampling**.
+- [Slew4](https://robhanlon22.github.io/rsAirwindows/plugins/slew4/#airwindopedia)
+  smooths rapid changes.
+  [Slew4Mod](https://robhanlon22.github.io/rsAirwindows/plugins/slew4mod/)
+  filters just the difference the smoothing makes. Listen for the
+  stick strike to soften while the hi-hat stays bright.
+
+If you already use a variant or an earlier version of SpectralRuin,
+[check your project](#sessions) before replacing a plug-in.
 
 <h2 id="download">Get the source</h2>
 
 Download `rsAirwindowsPlus-N.tar.gz` from the
 [latest source release](https://github.com/robhanlon22/rsAirwindowsPlus/releases/latest)
-and extract it. `N` is the Plus build number. A Git checkout or GitHub’s
-automatic source archive reports build `0`.
+and extract it, or clone the
+[Plus repository](https://github.com/robhanlon22/rsAirwindowsPlus).
+`N` is the Plus build number. A Git checkout or GitHub’s automatic
+source archive reports build `0`.
 
 Install [rustup](https://rustup.rs/) and the
 [build tools for your computer](https://robhanlon22.github.io/rsAirwindows/start/#build).
@@ -58,22 +78,29 @@ cargo xtask package all
 This builds all eleven effects in CLAP and VST3, plus AUv2 on macOS or
 LV2 on Linux. For one format, replace `all` with `clap`, `vst3`, `au`,
 or `lv2`. For a second build, add `--out` and a fresh folder name.
+To check all the plug-ins in `dist/`, run `cargo xtask verify all`.
 
 <h2 id="install">Install a plug-in</h2>
 
 Quit your recording software. Open the folder for your format in
-`dist/`. Copy the whole file or bundle for the effect you want to the
+`dist/` or extract your plug-in ZIP. For [LV2](#lv2), keep the effects
+together. For other formats, copy the whole file or bundle for each
+effect you want to the
 [matching plug-in folder](https://robhanlon22.github.io/rsAirwindows/start/#install).
 For SpectralRuin, look for `rsSpectralRuin.clap`, `rsSpectralRuin.vst3`,
 or, on macOS, `rsSpectralRuin.component`. Reopen your recording software,
-rescan if needed, and insert the effect on a track.
+rescan if needed, and search for **rsSpectralRuin**.
 
 <h3 id="lv2">Install all eleven effects on Linux</h3>
 
-Copy the whole `dist/lv2/rsAirwindowsPlus.lv2` folder to `~/.lv2/`.
-Create the folder if needed. The effects use your host’s controls.
-You can keep the suite’s LV2 bundle alongside this one from rsAirwindows
-v694 onward. Older bundles list three of the same effects.
+If you also use the rsAirwindows LV2 bundle, check its version first.
+From v694 onward, you can install the two bundles side by side. Older
+versions register the same three variants as Plus.
+
+Copy `rsAirwindowsPlus.lv2` from `dist/lv2/` or the extracted ZIP to
+`~/.lv2/`. Create the folder if needed. Keep everything in the bundle.
+Reopen your recording software and rescan. The effects use your host’s
+controls.
 
 <h2 id="interaction">Hear where the bass and drums overlap</h2>
 
@@ -98,14 +125,23 @@ breaking up against the body of the note.
 
 <h2 id="hold">Play a chord with the snare</h2>
 
-Put Afterimage on a return with **Dry/Wet** at 100%. Set **Resonance**
-to 90% and **Decay** to 1 s. Send a sustained chord to the return.
-Once you hear the chord ringing, switch **Hold** on and stop the chord.
-Let the sound die away. Now send a snare hit. Try a different chord
-with **Hold** off, then switch it back on and repeat the hit.
+Start with a sustained synth chord and a dry snare on separate tracks.
+If your synth lets you tune the notes individually, try bending just
+the middle note a little sharp.
 
-**Hold** keeps the tuning while the sound fades. **Memory** controls
-how fast the reverb forgets a pitch with **Hold** off. Save the chord
+1. Put Afterimage on a stereo return. Turn the return down before
+   sending the synth to it. Set **Dry/Wet** to 100%, **Resonance** to
+   90%, and **Decay** to 1 s. Leave **Hold** set to **Off**.
+2. Play the chord alone and bring up the return. Once the chord rings,
+   set **Hold** to **On** and stop the synth.
+3. Wait for the sound to die away. Send the snare to the same return.
+   Listen for the chord in the ring after each hit.
+4. Set **Hold** to **Off**. Change one note in the chord and play it
+   again. Set **Hold** to **On**, stop the synth and repeat the snare.
+   Listen for the note that moved.
+
+**Hold** keeps the tuning while the sound fades. **Memory** sets how
+quickly new pitches replace old ones with **Hold** off. Save the chord
 and the **Hold** move in the project. After a reset or a reload,
 play through the chord again to restore the tuning.
 
@@ -136,9 +172,10 @@ it so you can match the bypass level as you change the settings.
    wash without losing the roll.
 
 [Meltdown](https://robhanlon22.github.io/rsAirwindows/plugins/meltdown/)
-takes its peaks from the audio buffer. SpectralRuin uses the sound up
-to and including the current sample. Changing the buffer size leaves
-the effect alone.
+checks the peaks in the whole audio buffer. SpectralRuin uses the
+current sample and its history. At fixed settings the buffer size
+makes no difference, but the
+[project rate can change the sound](https://robhanlon22.github.io/rsAirwindows/plus/developers/#tuning).
 
 <h2 id="texture">Compare two ways of hearing the same note</h2>
 
@@ -151,7 +188,12 @@ Try a longer **Memory** on both.
 The two effects share the same attack detector. If **Body** and
 **Texture** are set alike, changing detectors won’t tell you much.
 Turn all three levels back to 0 dB to hear the original with the
-same delay. At 48 kHz that’s 1,024 samples.
+same delay. At 48 kHz that’s 1,024 samples. If you mix in a parallel
+track, check that your host compensates for the delay.
+
+Try a cymbal recorded in a room too. Extreme settings can leave a
+watery sound in the decay. See how the two detectors performed in
+[controlled edits](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/texture/README.md).
 
 <h2 id="consolidated">Use Plus in Consolidated</h2>
 
@@ -163,6 +205,11 @@ start the app with Plus enabled.
 ```sh
 cargo run --locked --release -p rs-consolidated-app --features plus -- --effect SpectralRuin
 ```
+
+Choose **Open WAV** and select a drum loop. Turn down your monitors
+before choosing **Loop WAV**. To [try another effect](https://robhanlon22.github.io/rsAirwindows/consolidated/#browser),
+choose **All effects** and search for its name. If you can’t find
+it, clear **Mono-compatible only** in the three-dot menu.
 
 To include Plus in the app and plug-ins, run this command in the same
 Consolidated folder.
@@ -189,7 +236,8 @@ controls. Use the same format, keep just one copy of each plug-in,
 and check the settings after a rescan. For a Consolidated session,
 use Consolidated with Plus enabled.
 
-For an individual AUv3 or VCV Rack module from the old suite, keep
-the v693 package. Those formats used a shared bundle. An individual
+For an individual AUv3 plug-in or VCV Rack module from the old suite,
+keep the [rsAirwindows v693 package](https://github.com/robhanlon22/rsAirwindows/releases/tag/v693). Those formats used a shared bundle. An individual
 plug-in in another format or an instance of Consolidated can’t replace
-it automatically.
+it automatically. See the [porting notes](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/PORTING.md#airwindows-variants)
+for the differences between each variant and its parent.
