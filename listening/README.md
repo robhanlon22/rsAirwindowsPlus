@@ -1,46 +1,58 @@
 # Listen to the texture detectors
 
-Load the WAV files for one excerpt on separate stereo tracks starting at
-the same sample. Solo one at a time with no track processing, automatic
-normalization or time stretching. Start with a quiet monitor level. Try
-switching on the decay of a chord, the first pick stroke after a pause and
-a cymbal behind a kick. The most useful blind comparison is TexturePhase
-against TextureKalman for the **same edit**.
+Which detector keeps the pitch of a fading chord when you turn down the
+noise around it? Start with the monitors low. Line up `Dry.wav`,
+`body-TexturePhase.wav` and `body-TextureKalman.wav` on separate stereo
+tracks at the same sample. Turn off processing, normalization and time
+stretching. Solo one track at a time. Hide the names and switch during the
+decay. Listen for a note that disappears early or a whistle that follows it.
+
+Try `edge-TexturePhase.wav` and `edge-TextureKalman.wav` next. Can you
+pick out the first stroke after a pause, or a cymbal behind a kick?
+Keep the edit the same when comparing detectors.
 
 ## What you hear
 
-Each excerpt produces a dry reference and five renderings of each of two
-edits. Both Rust processors use the same windows, Attack detector, latency,
-gain controls and Memory (86.6 ms). They split the remaining energy between
-Body and Texture differently. The other three renderings use Chris Johnson’s
-unmodified C++.
+Each excerpt has 11 WAV files. The two Plus processors share their windows,
+latency, onset detector, **Memory** (86.6 ms) and **Attack** (0 dB).
+They differ in how they split the rest of the sound between **Body** and
+**Texture**. TextureKalman is a separate design from Chris Johnson’s
+Kalman. The [controlled tests](../texture/README.md) compare the two
+Plus detectors against a known edit.
+
+The other three takes per edit use Chris’s unmodified C++ processors.
+`KalmanSubtle` is a milder setting of Kalman. Chris suggests starting
+[near the dry midpoint](https://github.com/robhanlon22/rsAirwindows/blob/d4ae1b4c5171d479419a2055ab4f54b5983ccbc4/Airwindopedia.txt#L3520-L3532).
+Above 0.5, **Inv/Wet** fades from dry toward the filtered signal. Below
+0.5 it subtracts the filtered signal from dry.
 
 | File suffix | Body edit | Edge edit |
 | --- | --- | --- |
-| KalmanSubtle | Range 0.70, Inv/Wet 0.56 | Range 0.70, Inv/Wet 0.44 |
-| Kalman | Range 0.70, Inv/Wet 0.75 | Range 0.70, Inv/Wet 0.25 |
-| Stonefire | Stone +3.01 dB, Air −3.01 dB | Stone −3.01 dB, Air +3.01 dB |
-| TexturePhase | Body +3.01 dB, Texture −3.01 dB | Body −3.01 dB, Texture +3.01 dB |
+| KalmanSubtle | **Kalman** 0.70, **Inv/Wet** 0.56 | **Kalman** 0.70, **Inv/Wet** 0.44 |
+| Kalman | **Kalman** 0.70, **Inv/Wet** 0.75 | **Kalman** 0.70, **Inv/Wet** 0.25 |
+| Stonefire | **Air** 0.22940, **Stone** 0.59460 | **Air** 0.54475, **Stone** 0.22940 |
+| TexturePhase | **Body** +3.01 dB, **Texture** −3.01 dB | **Body** −3.01 dB, **Texture** +3.01 dB |
 | TextureKalman | Same as TexturePhase | Same as TexturePhase |
 
-The first Kalman control is labelled **Kalman**. Chris recommends starting
-[near the dry midpoint](https://github.com/robhanlon22/rsAirwindows/blob/d4ae1b4c5171d479419a2055ab4f54b5983ccbc4/Airwindopedia.txt#L3520-L3532).
-The exact settings above are our choices. Stonefire uses Range 0.70 and
-unity Fire. Both Rust processors use unity Attack. The comparison matches
-listening level and broad intent. These crossovers and the spectral masks
-can have quite different responses, especially on bass. See the
-[controlled tests](../texture/README.md) for an experiment with a known
-target edit.
+These are our settings. The C++ values are normalized from 0 to 1.
+Stonefire keeps **Fire** at 0.50 and **Range** at 0.70. Its **Stone** and
+**Air** positions give about 3.01 dB of boost or cut at 48 kHz. The
+processors aim for a similar change but can sound quite different,
+especially on bass.
 
 ## Reproduce
 
-Use a little-endian Linux machine with Python 3.11+, NumPy, FFmpeg,
-a C++20 compiler and the workspace Rust toolchain. Place clean clones of
+Use little-endian Linux, Python 3.11+, NumPy, FFmpeg, a C++20 compiler
+and the workspace Rust toolchain. Place clones of
 [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) and
 [Airwindows](https://github.com/airwindows/airwindows) next to this checkout.
-The reference uses the suite’s SDK shim and the original Linux VST sources.
-The commands below put the original sources in a separate worktree. Run
-from the Plus root and choose a new output directory.
+Both clones need the commits named below. The [reference host](reference.cpp)
+uses the suite’s SDK shim and the original Linux VST sources in a
+separate worktree.
+
+Run from the Plus root with a new worktree path and output directory.
+Substitute files with distinct names before the extension, ignoring case.
+Each needs at least a second of audio with measurable loudness.
 
 ```sh
 mkdir -p target/listening
@@ -52,19 +64,22 @@ cargo build --locked --release -p airwindows-plus --example render
 python3 listening/compare.py --out target/listening/wav drums.wav guitar.wav keys.wav
 ```
 
-Use distinct input stems. The script decodes each input to stereo at 48 kHz,
-applies common 4 ms and 80 ms boundary fades, then adds 100 ms of preroll
-and 200 ms of silence at the end. One fixed input trim aims at −20 LUFS
-with at least 5 dB true-peak headroom before all nonlinear processing.
-Both hosts use 256-frame blocks in double precision. The Rust renderer
-removes its declared 1,024-frame latency and flushes the end.
+The [script](compare.py) decodes the first audio stream to stereo at
+48 kHz, fades in over 4 ms and out over 80 ms, then adds 100 ms of silence
+before the excerpt and 200 ms after it. The same input trim feeds every
+processor. It aims for −20 LUFS while leaving at least 5 dB of true-peak
+headroom. Both hosts use 256-frame blocks in double precision. The
+[Rust renderer](../processors/examples/render.rs) flushes the end and
+removes the 1,024-frame delay.
 
-The script reads FFmpeg loudnorm’s **input** statistics and discards the
-filter output. It applies one constant stereo gain per file and rounds to
-24-bit PCM. The target is −22 LUFS or lower if an excerpt needs more
-headroom. Every variant of one excerpt shares that target. The remeasured
-PCM must be within 0.02 LU and at or below −2 dBTP. No limiter or
-time-varying gain is used for matching. `measurements.json` records exact
-normalized controls, trim, file gains, levels, peaks and the level of
-the difference between the matched Rust renders relative to dry. A
-difference level measures the size of the change. Preference is a listening decision.
+FFmpeg’s `loudnorm` measures each output before the listening trim. The
+script discards the filter output and applies one constant stereo gain
+per file. All takes of one excerpt share a target of −22 LUFS or lower
+if peaks need more room. The script checks the rounded 24-bit PCM again.
+Each take must land within 0.02 LU of the target and at or below −2 dBTP.
+
+`measurements.json` records the normalized controls, input trim, file
+gains, levels and peaks. For each edit it also reports the power of the
+difference between the two matched Plus takes relative to matched dry
+in dB. That tells you how far apart the takes are. Listen to decide
+which one suits the part.
