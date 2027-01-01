@@ -1,51 +1,62 @@
 rsAirwindowsPlus 0
 ==================
 
-Plus is a separate collection of independent variants and experiments.
-It does not replace the upstream processors in rsAirwindows.
+Use these eleven stereo effects as individual plug-ins in your recording
+software. If you have a project that uses an older build, read "Open an
+older project" below before replacing any files.
 
-Install individual plug-ins
----------------------------
+Install a plug-in
+-----------------
 
-Build with cargo xtask package all from this source folder. The files in
-dist/ are ready to test with cargo xtask verify all. Install the whole
-plug-in file or bundle, keeping the directory structure inside it.
+1. Quit your recording software. If you have a plug-in ZIP, extract it.
+   If you built from source, open the folder for your format under dist/.
+   To build from source, see the manual at the end of this file.
 
-Linux
-  Copy the .clap files to ~/.clap and the .vst3 bundles to ~/.vst3.
-  Copy dist/lv2/rsAirwindowsPlus.lv2 to ~/.lv2. This LV2 bundle uses
-  host controls and has no custom editor.
+2. Copy the whole file or bundle for each effect you want. For example,
+   copy rsAfterimage.vst3 with everything inside it. Use the matching
+   folder below or one your host scans. Create the folder if needed.
 
-macOS
-  Use ~/Library/Audio/Plug-Ins/CLAP for .clap, VST3 for .vst3 and
-  Components for AUv2 .component bundles under the same Plug-Ins folder.
-  Local builds use ad hoc signing.
+   macOS
+     .clap        ~/Library/Audio/Plug-Ins/CLAP/
+     .vst3        ~/Library/Audio/Plug-Ins/VST3/
+     .component   ~/Library/Audio/Plug-Ins/Components/  (AUv2)
+   Local builds use ad hoc signatures without notarization.
 
-Windows
-  Copy the .clap files to the CLAP folder under Common Files and the
-  .vst3 bundles to VST3 there, or use your host's scan directories.
+   Windows
+     .clap        %LOCALAPPDATA%\Programs\Common\CLAP\
+     .vst3        %LOCALAPPDATA%\Programs\Common\VST3\
 
-Moving existing projects
-------------------------
+   Linux
+     .clap        ~/.clap/
+     .vst3        ~/.vst3/
+     .lv2         ~/.lv2/
+   For LV2, copy the entire rsAirwindowsPlus.lv2 folder. It contains
+   all eleven effects and uses your host's controls.
 
-rsSpectralRuin gained Restore and Link in v7. Older four-control presets
-may fail to load. For the old sound, set Restore to 0% and check any
-bypass automation before saving a new copy of the project.
+3. Reopen your recording software. Rescan if needed and look for the
+   effect by name, including the rs prefix. Before changing Oversampling
+   in rsMadoggy, stop playback so your host can adjust for the delay.
 
-rsClipOnly3Mod, rsMadoggy and rsSlew4Mod keep their original effect IDs,
-controls and settings. Back up the old plug-ins first. Use one copy of
-each effect in a given format and rescan after replacing it. A different
-plug-in format or Consolidated cannot automatically replace an individual
-instance in a host project.
+Open an older project
+---------------------
 
-The Plus LV2 bundle can run beside rsAirwindows.lv2 from v694 onward.
-An older suite LV2 bundle exposes the same three effect URIs. Avoid
-loading both copies. For individual AUv3 and Rack sessions keep the old
-v693 suite package. Those shared bundles are not shipped by Plus.
+Back up the project and plug-ins. Keep one copy of each effect per
+format in your host's scan folders. Check the settings, automation and
+sound before saving a new copy.
 
-For a project built with a previous version of Consolidated, use its plus
-feature to restore the moved processors. Retain the older build until you
-have verified recall. Run cargo xtask-plus package in Consolidated.
+For rsSpectralRuin from Plus v5 or v6, write down Drive, Tune, Ruin and
+Dry/Wet before upgrading. If a four-control preset won't load, enter those
+settings by hand. Set Restore to 0% for the old sound. Check that bypass
+automation still controls bypass.
 
-Stop playback before changing Madoggy oversampling. Allow the host to
-recalculate latency. Monitor at a low level when increasing drive.
+For rsClipOnly3Mod, rsMadoggy and rsSlew4Mod from rsAirwindows, keep the
+same format. The CLAP, VST3 and AUv2 versions retain their IDs. For LV2,
+use rsAirwindows v694 or later alongside Plus to avoid duplicate effects.
+Keep the older suite package for projects that use its AUv3 or Rack
+versions. Plus doesn't supply those bundles.
+
+For a Consolidated project, install Consolidated with Plus enabled.
+Your host can't substitute the individual plug-ins for Consolidated.
+
+Build instructions and listening guides
+https://robhanlon22.github.io/rsAirwindows/plus/

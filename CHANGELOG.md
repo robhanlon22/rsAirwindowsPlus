@@ -4,6 +4,15 @@ Use the numbered `rsAirwindowsPlus-N.tar.gz` source archive from
 [Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases).
 Each repository numbers its builds independently.
 
+## [v9] — 2027-01-01
+
+- Rewrote the [listening guides](https://robhanlon22.github.io/rsAirwindows/plus/)
+  for all eleven effects. The same notes appear in Consolidated builds
+  that include this version of Plus.
+- Added [comparisons with the three Airwindows parents](PORTING.md#airwindows-variants)
+  and clarified which plug-ins to install for older projects. The audio,
+  controls, and saved settings are unchanged from v8.
+
 ## [v8] — 2027-01-01
 
 - Spit distorts the attack of a note. Set **Lifetime** to choose
@@ -66,6 +75,7 @@ Each repository numbers its builds independently.
   VST3, macOS AUv2 and Linux LV2 builds. Consolidated can include the five
   processors through its optional `plus` feature.
 
+[v9]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v9
 [v8]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v8
 [v7]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v7
 [v6]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v6
