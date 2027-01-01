@@ -1,4 +1,4 @@
-//! Compare interaction against two full transforms, without using the
+//! Compare interaction against full forward and inverse transforms, without using the
 //! sliding sums, filter helpers, or current-sample inverse in the plug-in.
 #![forbid(unsafe_code)]
 

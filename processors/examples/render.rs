@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err(format!("expected {} normalized settings", desc.params.len()).into());
     }
     let mut effect = (desc.activate)(RATE);
-    let skip = desc.latency_at(RATE) as usize;
+    let skip = desc.configured_latency(RATE, |i| params[i]) as usize;
     audio::stream(skip, |left, right| {
         effect.process(RATE, &params, left, right);
         Ok(())

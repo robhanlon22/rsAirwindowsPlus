@@ -8,7 +8,7 @@
 #![cfg(not(test))]
 #![expect(
     clippy::duplicate_mod,
-    reason = "standalone effects share the texture adapter and the sliding transform"
+    reason = "standalone plug-ins share the texture adapter, sliding transform and return curve"
 )]
 
 pub use airwindows_dsp::{

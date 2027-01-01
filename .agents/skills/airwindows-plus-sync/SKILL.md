@@ -55,7 +55,7 @@ uncertain behavior and explain the evidence.
 | Mackity or shared console filters | Check Madoggy’s two input circuits, saturation, 1× to 8× oversampling modes and delay. |
 | Slew4 or the conversion kernels | Check Slew4Mod’s delayed dry signal, difference filter and rate transition. |
 | Native adapters, direct APIs and metadata | Recheck the saved IDs, controls, setup parameters, reported release, tail, latency and allocation behavior. |
-| Catalog or manual | Check the six appended entries and original order. New suite effects must stay in the suite. |
+| Catalog or manual | Compare all appended entries with the Plus registry in order. New suite effects must stay in the suite. |
 | Packaging, validation or licensing | Rehearse a numbered build, verify staged hosts, refresh dependency notices when needed. |
 
 [Design rates](../../../validation/design-rates.csv) and
@@ -72,6 +72,14 @@ the original driven sound at 48 kHz with normalized settings
 Run the restoration tests for Link automation and the v6 reference.
 Changing callback size must leave the sliding transform unchanged. Keep
 the direct processor at the graph rate to preserve zero added latency.
+
+Spit, Friction, Beating, Fray and Afterimage run at the graph rate.
+Check that Spit recovers after an attack, either Friction input alone
+nulls in Left/Right mode, and Beating follows the difference between
+two close tones. Check Fray’s mono sum and the effect of moving Drive
+during a tail. For Afterimage, check chord recall on a later attack,
+including Hold through silence. When editing the shared sliding DFT,
+run the independent references for Friction and SpectralRuin.
 
 ## Update and verify
 

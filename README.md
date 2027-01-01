@@ -1,8 +1,11 @@
 # rsAirwindowsPlus
 
-Independent Rust processors for the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows)
-family. The upstream ports stay in the suite. This workspace contains the
-three original fork variants, two texture controls and a spectral clipper.
+Eleven Rust effects for the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows)
+family. You can make a snare ring with the notes of a chord, widen
+a mono synth or hear the distortion two tracks produce together.
+
+[Download the latest source](https://github.com/robhanlon22/rsAirwindowsPlus/releases/latest)
+and [build the plug-ins](#build), or enable [Plus in Consolidated](#use-in-consolidated).
 The [Plus manual](https://robhanlon22.github.io/rsAirwindows/plus/) has
 listening guides, setup instructions and notes for older projects.
 
@@ -14,6 +17,11 @@ listening guides, setup instructions and notes for older projects.
 | rsTexturePhase | Divide the spectrum by phase continuity and rising energy. |
 | rsTextureKalman | Use a covariance-tracking predictor with the same windows and controls. |
 | rsSpectralRuin | Turn up Ruin on a drum loop. Use Restore to bring back the pitch of the kick. |
+| rsSpit | Let the first 12 ms of a snare break up, then listen for the clean decay. |
+| rsFriction | Send bass to the left and drums to the right. Choose Left/Right and listen to the wet return. |
+| rsBeating | Bend two close notes toward unison and listen to the distortion slow down. |
+| rsFray | Bring up Width on a mono synth and check the result in mono. |
+| rsAfterimage | Switch Hold on during a chord, then play a drum loop through the same reverb. |
 
 ## Crush a drum loop
 
@@ -84,7 +92,7 @@ projects, especially those using the suite’s AUv3 or Rack bundle.
 
 [rsAirwindowsConsolidated](https://github.com/robhanlon22/rsAirwindowsConsolidated)
 keeps Plus off by default. In that repository, use the `plus` feature or
-run `cargo xtask-plus package` to include all six processors. The two
+run `cargo xtask-plus package` to include all eleven processors. The two
 builds share host IDs. Install one at a time.
 
 ## Develop
@@ -92,6 +100,9 @@ builds share host IDs. Install one at a time.
 Use the `airwindows-plus` crate for direct Rust processing. Its `entries()`
 and `find()` use the suite's descriptor and processor types. Opt into its
 `manual` feature for the corresponding offline directory.
+
+Chris Johnson created [Airwindows](https://www.airwindows.com/).
+[Support his work on Patreon](https://www.patreon.com/airwindows).
 
 [Contributing](CONTRIBUTING.md) · [Validation](VALIDATION.md) ·
 [Sync skill](.agents/skills/airwindows-plus-sync/SKILL.md) ·
