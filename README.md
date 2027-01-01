@@ -59,6 +59,16 @@ Consolidated source folder** to include the
 in the app and plug-ins. Both builds use the same plug-in IDs, so install
 only one. Choose **All effects** to find Plus in the browser.
 
+## Crush a drum loop
+
+[Try SpectralRuin on a drum break and bass line](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
+to hear how **Restore** brings the kick back through the noise.
+
+## Compare the texture controls
+
+[Try the same slide on both detectors](https://robhanlon22.github.io/rsAirwindows/plus/#texture)
+or [compare them with Chris’s Kalman and Stonefire](listening/README.md).
+
 ## Develop
 
 The [developer guide](https://robhanlon22.github.io/rsAirwindows/plus/developers/#rust)

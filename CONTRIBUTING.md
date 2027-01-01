@@ -8,7 +8,7 @@ updates and handoff to Consolidated.
 
 ## Work on a processor
 
-Use the workspace toolchain and a topic branch. Install the optional Git
+Follow the [build instructions](README.md#build) on a topic branch. Install the optional Git
 hooks with `pre-commit install`. Follow
 [BeautifulRust](https://github.com/morganlinton/BeautifulRust) for Rust
 review and [sonic-skills](https://github.com/kunitoki/sonic-skills) for
@@ -29,19 +29,48 @@ DSP, numerical and listening checks.
 
 ## Write a listening guide
 
-Follow the [suite’s editorial guide](https://github.com/robhanlon22/rsAirwindows/blob/main/docs/manual/README.md).
-Each entry in [manual.rs](processors/src/manual.rs) supplies the summary,
-listening guide and signal path for both Consolidated and the web manual.
-Start with one sentence about the sound. Give the reader a source, a
-control move and something specific to listen for. Match the host’s
-spelling and units. Put any monitoring warning first.
+Use the [suite’s editorial guide](https://github.com/robhanlon22/rsAirwindows/blob/main/docs/manual/README.md).
+For Plus, the website and Consolidated’s offline browser both read
+[manual.rs](processors/src/manual.rs). The suite keeps the original
+Airwindows entries in its own `manual/data/` folder.
 
-For a variant, compare it with its parent in
-[differences.json](docs/manual/differences.json). Keep the suite’s
-provenance IDs for the three transferred designs. Check the
-[setup](docs/manual/index.md) and [developer](docs/manual/developers.md)
-guides with the [manual preview](https://github.com/robhanlon22/rsAirwindowsDocs#preview).
-Set `PLUS_SOURCE` to the absolute path of this checkout.
+| To change | Edit |
+| --- | --- |
+| Summary, listening guide, and signal path | [Plus manual entries](processors/src/manual.rs) |
+| Control labels, units, defaults, and latency | [Processor metadata](plugins/) |
+| Differences from the Airwindows parents | [Comparison notes](docs/manual/differences.json) and [PORTING.md](PORTING.md) |
+| Installation, examples, and technical explanations | [Plus guide](docs/manual/index.md) and [developer guide](docs/manual/developers.md) |
+| Shared setup, navigation, search, and layout | [rsAirwindowsDocs](https://github.com/robhanlon22/rsAirwindowsDocs/blob/main/CONTRIBUTING.md#where-to-edit) |
+
+1. Describe the sound in one sentence. In the guide, give a source, a
+   specific control move, and something to listen for. Put warnings
+   before the step they apply to. Match the labels and units in the
+   [catalog export](processors/examples/export_catalog.rs).
+2. Trace the audio through the effect, including the dry path, both
+   channels, and any delay. Link to [measurements](VALIDATION.md) for
+   claims about accuracy or cost.
+3. For a variant, link to Chris Johnson’s original entry under the
+   parent’s name. Preserve his words, title, and credit. Describe
+   the Plus behavior separately. Leave the article empty when the
+   effect has none. Keep the [provenance IDs](PORTING.md#airwindows-variants)
+   for the three transferred designs.
+4. Keep heading IDs and insertion markers. Use absolute links or
+   local anchors in the product guides. Put copyable commands in
+   `sh` fences.
+
+From the Plus root, check the catalog and inspect the exported entries.
+
+```sh
+cargo test --locked -p airwindows-plus --features manual --test catalog --example export_catalog
+cargo run --locked --quiet -p airwindows-plus --features manual --example export_catalog
+```
+
+[Preview the site](https://github.com/robhanlon22/rsAirwindowsDocs/blob/main/CONTRIBUTING.md#try-an-unpublished-guide)
+with `PLUS_SOURCE` set to the absolute path of this checkout. Check the
+effect page, its control table, and the links to the Rust source. In a
+[Consolidated build with this Plus revision](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus),
+choose **All effects**, select the effect and press **F7**. Compare
+the listening guide and signal path with the page.
 
 ## Update dependencies
 
@@ -60,7 +89,6 @@ commits and publishes that number after the required builds and CodeQL
 finish. `cargo xtask release --stamp` edits the workspace and belongs in a
 disposable checkout. Never commit a stamped tree.
 
-The Rust workflow’s manual dispatch also uploads temporary native archives.
 For ordinary changes, request review, wait for required checks and squash
 the PR. Use a merge commit if preserving imported upstream ancestry is part
 of the work.

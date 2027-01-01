@@ -1,8 +1,30 @@
-//! Stable direct Rust entries for the independent Plus processors.
+//! Run any of the eleven rsAirwindowsPlus effects on stereo audio.
 //!
-//! Prepare processors outside the audio callback. Controls are normalized to
-//! the same range as the native plug-ins. Keep setup parameters fixed until
-//! the host can renegotiate latency.
+//! Use [find] to look up a name or [entries] to list the effects. Prepare
+//! one [Processor] per instance outside the audio callback. Keep it between
+//! buffers so the detector can follow the sound.
+//!
+//! This example runs Spit at 48 kHz. Each value is normalized to `0..=1`.
+//! A **Lifetime** of `0.5` gives a 12 ms burst on a new attack.
+//!
+//! ```
+//! use airwindows_plus::{Controls, Error, Mode, find};
+//!
+//! # fn main() -> Result<(), Error> {
+//! let entry = find("Spit").expect("registered effect");
+//! let mut spit = entry.prepare(48_000.0, Mode::Clean)?;
+//! // Drive, Lifetime, Sensitivity, Residue, Dry/Wet
+//! let controls = Controls::Shared(&[0.9, 0.5, 0.5, 0.0, 1.0]);
+//! let mut left = [0.4, 0.2, -0.1, 0.0];
+//! let mut right = left;
+//! spit.process(controls, &mut left, &mut right)?;
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! Use [Entry::configured_latency_frames] before mixing parallel tracks.
+//! Keep setup parameters fixed until the host can adjust the delay. Enable
+//! the `manual` feature for the listening guides used by Consolidated.
 #![forbid(unsafe_code)]
 // The standalone crates run their own plugin! tests. The registry has integration tests.
 #![cfg(not(test))]
