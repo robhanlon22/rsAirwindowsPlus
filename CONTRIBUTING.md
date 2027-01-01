@@ -31,8 +31,10 @@ DSP, numerical and listening checks.
 
 Use the [suite’s editorial guide](https://github.com/robhanlon22/rsAirwindows/blob/main/docs/manual/README.md).
 For Plus, the website and Consolidated’s offline browser both read
-[manual.rs](processors/src/manual.rs). The suite keeps the original
-Airwindows entries in its own `manual/data/` folder.
+[manual.rs](processors/src/manual.rs). The suite keeps its editorial notes in
+[`manual/data/`](https://github.com/robhanlon22/rsAirwindows/tree/main/manual/data/).
+Chris Johnson’s original articles come from
+[`Airwindopedia.txt`](https://github.com/robhanlon22/rsAirwindows/blob/main/Airwindopedia.txt).
 
 | To change | Edit |
 | --- | --- |

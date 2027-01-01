@@ -93,16 +93,15 @@ stereo images, the note can still fall away.
 
 With **Link** at 0%, each of the five upper bands follows the level
 of the corresponding input band. At 100% they share one gain based
-on a 3 ms average of the dry and wet
-power above 300 Hz. The default 36% blends the two corrected signals.
+on a 3 ms average of the dry and wet power above 300 Hz. The default
+36% blends the two corrected signals.
 The two bass bands get the same treatment at every **Link** setting.
 At low sample rates, the processor caps each crossover at 45% of the
 rate. Some high bands then have zero width.
 
 **Restore** blends from the original crush at 0% to full correction
-at 100%. **Dry/Wet** mixes
-in the dry signal last. The filters have a short decay and add no
-lookahead or processing delay. Leave headroom for the combined peaks.
+at 100%. **Dry/Wet** mixes in the dry signal last. The filters have
+a short decay and add no lookahead or processing delay. Leave headroom for the combined peaks.
 
 <h2 id="tuning">What changes with the project rate</h2>
 
@@ -187,9 +186,11 @@ processes the input at 48 kHz. A pitch can take time to register
 even though the audio path adds no delay.
 
 **Hold** preserves the tuning. The sound keeps decaying, so another
-hit can excite the same pitches after a long silence. Loading a preset
-with **Hold** on starts with an empty bank and learns from the first
-pitched sound. To reproduce a take, include the
+hit can excite the same pitches after a long silence. A preset saves
+the **Hold** switch. The pitches live in the processor, so changing
+presets on a running instance can leave the old tuning in place.
+On a new instance or after a reset, **Hold** set to **On** captures
+the first pitched sound. To reproduce a take, include the
 [chord and the switch to Hold](https://robhanlon22.github.io/rsAirwindows/plus/#hold)
 at the start of the render.
 
