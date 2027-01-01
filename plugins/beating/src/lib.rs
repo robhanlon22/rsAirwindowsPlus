@@ -17,7 +17,11 @@ fn speed(value: f64) -> f64 {
     0.5 * (6. * value).exp2()
 }
 
-airwindows_dsp::plugin!(stereo, State, Metadata::stereo("Beating", PARAMS));
+airwindows_dsp::plugin!(
+    stereo,
+    State,
+    Metadata::stereo("Beating", PARAMS).with_tail(|_| 0)
+);
 
 #[derive(Default)]
 struct Band {

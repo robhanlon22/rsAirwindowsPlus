@@ -1,6 +1,10 @@
 //! Spread even nonlinear products without changing the mono sum.
 #![forbid(unsafe_code)]
 
+#[path = "../../../native/return_level.rs"]
+mod return_level;
+use return_level::limit_return;
+
 use airwindows_dsp::{Kernel, Metadata, Parameter, Precision, ramp::Smoother};
 use std::f64::consts::{LOG10_2, PI};
 
@@ -58,15 +62,12 @@ fn coefficient(rate: f64, hz: f64) -> f64 {
 // and a sine produces no fundamental in either residual. With
 // p(x) = x / sqrt(1 + x²), their primitives are x - p(x) and p(x)³.
 fn harmonics(x: f64, prev: f64) -> [f64; 2] {
-    let bend = |v: f64| v / (1. + v * v).sqrt();
-    if (x - prev).abs() < 1e-6 {
-        let z = 0.5 * (x + prev);
-        let den = (1. + z * z).recip();
-        let slope = den * den.sqrt();
-        return [1. - slope, 3. * z * z * den * slope];
-    }
-    let (p, q) = (bend(x), bend(prev));
-    let slope = (p - q) / (x - prev);
+    // Rationalize (p(x) - p(prev)) / (x - prev) to keep the
+    // coincident-sample limit well defined, including at zero.
+    let u = (1. + x * x).sqrt();
+    let v = (1. + prev * prev).sqrt();
+    let (p, q) = (x / u, prev / v);
+    let slope = (1. + (u * v - x * prev)) / ((u + v) * u * v);
     [1. - slope, slope * (p * p + p * q + q * q)]
 }
 
@@ -124,6 +125,7 @@ struct Voice {
 #[derive(Clone, Copy)]
 struct Color {
     drive: f64,
+    trim: f64,
     bass: f64,
     cut: f64,
     air: f64,
@@ -144,7 +146,9 @@ impl Voice {
         let z = self.input.high(x.clamp(-16., 16.), c.bass) * c.drive;
         let [a, b] = harmonics(z, self.previous);
         self.previous = z;
-        let mut y = a + fold * (b - a);
+        // Compensate only new excitation. Turning Drive down during
+        // a gap must never amplify energy already in the delay lines.
+        let mut y = c.trim * (a + fold * (b - a));
         for hp in &mut self.cut {
             y = hp.high(y, c.cut);
         }
@@ -171,6 +175,7 @@ struct State {
     air: Smoother,
     spread: Smoother,
     quiet: u32,
+    dc: Filter,
 }
 
 impl Kernel<5> for State {
@@ -188,6 +193,7 @@ impl Kernel<5> for State {
     ) {
         let ramp = if self.rate != rate {
             self.rate = rate;
+            self.dc = Filter::default();
             for (v, (a, b)) in self.voices.iter_mut().zip([(1.13, 5.41), (1.79, 7.73)]) {
                 v.diffuser.resize(rate, a);
                 v.repeat.resize(rate, b);
@@ -208,12 +214,15 @@ impl Kernel<5> for State {
         }
         let bass = coefficient(rate, 230.);
         let cut = coefficient(rate, 940.);
+        let correction = coefficient(rate, 160.);
         let bright = 1400. * ((0.45 * rate).min(18000.) / 1400.).powf(bright.into());
         self.air.set(coefficient(rate, bright), ramp);
         let limit = tail(rate);
         for (l, r) in left.iter_mut().zip(right) {
+            let drive = self.drive.advance();
             let c = Color {
-                drive: self.drive.advance(),
+                drive,
+                trim: drive.sqrt().recip(),
                 bass,
                 cut,
                 air: self.air.advance(),
@@ -228,6 +237,7 @@ impl Kernel<5> for State {
                 }
                 self.quiet += 1;
                 if self.quiet == limit {
+                    self.dc = Filter::default();
                     for voice in &mut self.voices {
                         voice.clear();
                     }
@@ -236,9 +246,15 @@ impl Kernel<5> for State {
             } else {
                 self.quiet = 0;
             }
-            let side = width * (a - b) / c.drive.sqrt();
+            // Resonant notes can stack up in the repeats. Round large
+            // excursions and block any DC introduced by that correction.
+            let raw = a - b;
+            let side = width * (raw + self.dc.high(limit_return(raw) - raw, correction));
             *l += side;
             *r -= side;
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

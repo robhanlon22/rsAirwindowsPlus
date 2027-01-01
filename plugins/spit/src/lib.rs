@@ -19,7 +19,11 @@ fn lifetime(value: f64) -> f64 {
     1.5 * (6. * value).exp2()
 }
 
-airwindows_dsp::plugin!(stereo, State, Metadata::stereo("Spit", PARAMS));
+airwindows_dsp::plugin!(
+    stereo,
+    State,
+    Metadata::stereo("Spit", PARAMS).with_tail(|_| 0)
+);
 
 #[derive(Default)]
 struct Coefficients {
