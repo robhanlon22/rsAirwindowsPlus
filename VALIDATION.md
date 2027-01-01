@@ -143,3 +143,48 @@ The sweep changes **Tune** between 46.875 and about 53.85 Hz once per
 block. It includes the work of filling and crossfading a second window.
 These are throughput measurements. Individual callbacks can take longer,
 especially on a busy machine.
+
+## Spit, Friction, Beating, Fray and Afterimage
+
+The [catalog checks](processors/tests/catalog.rs) compare the direct
+graph with the native block path during control changes. The five
+effects run at the project rate. The standalone tests exercise the
+kernels before the packaged host checks.
+
+- **Spit** returns to dry after the last attack with **Residue** at
+  0%. The tests include a bright accent over a held bass note and
+  a sustained sawtooth. High **Sensitivity** can retrigger on a low,
+  sharp waveform.
+- **Friction** at 100% **Dry/Wet** and **Left/Right** silences either
+  input alone. The [reference](processors/tests/friction.rs) computes
+  three complete Fourier transforms to check the newest sample at 8,
+  44.1, 48 and 192 kHz. A second test drives both inputs with the
+  same full-scale impulse. The spectral path rounds coincident peaks
+  above 0.8 after drive compensation.
+- **Beating** follows the 9 Hz pulse of two notes one step apart in
+  31 equal divisions of the octave near 400 Hz. The tests also check
+  a glide to unison, a single tone and a pair panned hard apart.
+  High drive can produce aliasing, especially at low project rates.
+- **Fray** leaves the mono sum intact. A steady 500 Hz input produces
+  a 1 kHz side signal with no measurable 500 Hz component in the test.
+  The [release test](plugins/fray/src/tests.rs) drops **Drive** while
+  the repeats ring to catch any gain change applied to stored audio.
+- **Afterimage** recalls pitches on a later unpitched attack, even
+  when the original chord has opposite polarity in the two channels.
+  The tests distinguish learning, holding, forgetting and the 14 s
+  audio tail. Close pitches can merge, and a loud harmonic can take
+  the place of a fundamental.
+
+Run the [timing example](processors/examples/time_plus.rs) to estimate
+the cost of one stereo instance. It reports the median of three
+one-second passes in 256-frame blocks, including copies into the
+buffers. The two Friction rows use **Spectrum** at 0% and 100%.
+
+```sh
+cargo run --locked --release -p airwindows-plus --example time_plus
+```
+
+In two runs on a shared Linux x86-64 machine at 48 kHz, the full
+spectral comparison used 6.8–8.0% of one core. At 192 kHz it used
+40–44%. For lower cost use **Spectrum** at 0%. Both analysis windows
+stay current, but the processor skips the inverse transforms.

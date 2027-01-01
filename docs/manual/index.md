@@ -1,12 +1,23 @@
 # rsAirwindowsPlus
 
-Plus gives you six more effects to use on their own or in
-[Consolidated](#consolidated). Three are variations on Airwindows
-plug-ins. The other three let you pull a sound apart by frequency and
-change what you hear in each band.
+Use these eleven effects on their own or in [Consolidated](#consolidated).
+Start with the sound you want to change. Each effect page has a
+listening guide, controls and an explanation of the signal path.
 
 <h2 id="choose">Choose an effect</h2>
 
+- [Spit](https://robhanlon22.github.io/rsAirwindows/plugins/spit/)
+  roughens the front of a snare hit and leaves the ring behind it clean.
+- [Friction](https://robhanlon22.github.io/rsAirwindows/plugins/friction/)
+  lets you hear what a bass line and a drum loop do to each other.
+  [Set up a stereo return](#interaction) to hear it on its own.
+- [Beating](https://robhanlon22.github.io/rsAirwindows/plugins/beating/)
+  folds a chord in time with the pulses between close notes.
+- [Fray](https://robhanlon22.github.io/rsAirwindows/plugins/fray/)
+  adds width to the upper harmonics of a mono synth. Listen in mono
+  and you’ll hear the original again.
+- [Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/)
+  lets you [tune a reverb with a chord](#hold) and play it with drums.
 - [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/)
   can turn a snare roll into static and bring back the pitch of a kick.
   [Try it on a kick and bass](#crush).
@@ -44,7 +55,7 @@ in the Plus folder that contains `Cargo.toml`.
 cargo xtask package all
 ```
 
-This builds all six effects in CLAP and VST3, plus AUv2 on macOS or
+This builds all eleven effects in CLAP and VST3, plus AUv2 on macOS or
 LV2 on Linux. For one format, replace `all` with `clap`, `vst3`, `au`,
 or `lv2`. For a second build, add `--out` and a fresh folder name.
 
@@ -57,12 +68,46 @@ For SpectralRuin, look for `rsSpectralRuin.clap`, `rsSpectralRuin.vst3`,
 or, on macOS, `rsSpectralRuin.component`. Reopen your recording software,
 rescan if needed, and insert the effect on a track.
 
-<h3 id="lv2">Install all six effects on Linux</h3>
+<h3 id="lv2">Install all eleven effects on Linux</h3>
 
 Copy the whole `dist/lv2/rsAirwindowsPlus.lv2` folder to `~/.lv2/`.
 Create the folder if needed. The effects use your host’s controls.
 You can keep the suite’s LV2 bundle alongside this one from rsAirwindows
 v694 onward. Older bundles list three of the same effects.
+
+<h2 id="interaction">Hear where the bass and drums overlap</h2>
+
+Start with the return fader down. Set up two sends to one stereo bus.
+Send the bass hard left and the drums hard right. Some hosts follow the
+track pan on a send, so check the two sides of the bus meter separately.
+
+Insert Friction on the bus. Set **Inputs** to **Left/Right** and
+**Dry/Wet** to 100%. Solo the return with both sends still live.
+Bring up the fader. Muting either send should silence both sides of
+the return. If you still hear something, check the pan on each send.
+
+With both playing, move **Spectrum** from 0% to 100%. Listen for the
+change from a short rip at each hit to a metallic sound that can
+linger for a few milliseconds. Bring the two original tracks back in.
+The wet part sits in the middle. The track pans still set the positions
+of the originals.
+
+For a single part, use **Bands** on a stereo insert. Move **Split**
+down toward the bass note. Listen for the pick or the filter sweep
+breaking up against the body of the note.
+
+<h2 id="hold">Play a chord with the snare</h2>
+
+Put Afterimage on a return with **Dry/Wet** at 100%. Set **Resonance**
+to 90% and **Decay** to 1 s. Send a sustained chord to the return.
+Once you hear the chord ringing, switch **Hold** on and stop the chord.
+Let the sound die away. Now send a snare hit. Try a different chord
+with **Hold** off, then switch it back on and repeat the hit.
+
+**Hold** keeps the tuning while the sound fades. **Memory** controls
+how fast the reverb forgets a pitch with **Hold** off. Save the chord
+and the **Hold** move in the project. After a reset or a reload,
+play through the chord again to restore the tuning.
 
 <h2 id="crush">Lose a bass note and bring it back</h2>
 

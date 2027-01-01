@@ -1,7 +1,7 @@
 # rsAirwindowsPlus for developers
 
 The [Plus processor API](https://robhanlon22.github.io/rsAirwindows/api/airwindows_plus/)
-lets you run the six effects on audio buffers in Rust. They use the same
+lets you run the eleven effects on audio buffers in Rust. They use the same
 [processor types](https://robhanlon22.github.io/rsAirwindows/api/airwindows_dsp/direct/)
 as the individual Airwindows ports.
 
@@ -20,7 +20,7 @@ without playing either tone.
    divides 48,000 by 187.5 to get a window of 256 samples. It includes
    the sample you just handed it.
 2. At 375 Hz exactly two cycles fit. The
-   [Fourier transform](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/spectral_ruin/src/spectrum.rs)
+   [Fourier transform](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/native/sliding.rs)
    puts the tone in a pair of bins, each with magnitude 128. At
    **Ruin** 0%, the clipper reduces each magnitude to 1. The inverse
    divides their sum by 256.
@@ -73,6 +73,50 @@ use a 48 kHz project and normalized controls `[1, 0.5, 0, 1, 0, 0.36]`.
 That uses one 256-sample transform. For full **Ruin** with the kick
 restored, try `[1, 0.5, 1, 1, 1, 0.36]`. The order is **Drive**,
 **Tune**, **Ruin**, **Dry/Wet**, **Restore**, **Link**.
+
+<h2 id="friction">What survives when you mute one input?</h2>
+
+At 100% **Dry/Wet** with **Inputs** on **Left/Right**, Friction
+returns the same interaction signal to both outputs. At 0% **Spectrum**,
+call the driven samples `a` and `b`. For `f(x) = x / sqrt(1 + x²)`,
+the return before level compensation is `f(a) + f(b) − f(a + b)`.
+This polarity reinforces two identical signals. A missing input or
+two equal and opposite inputs give silence. When the parts overlap,
+the return can contain their original pitches too.
+
+At 100% **Spectrum**, apply the same calculation to each complex
+Fourier coefficient, using squared magnitude in the denominator.
+The [sliding transform](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/native/sliding.rs)
+works on the last 128 samples at 48 kHz and above. At lower rates
+the window follows the nearest whole number of samples to 1/375 s.
+The forward and inverse transforms each divide by the square root
+of the window length. You hear the current sample straight away.
+After muting one send, allow one window for the last overlap to pass.
+
+Both paths divide the result by the square root of the drive gain.
+The spectral path softens peaks above 0.8. With **Inputs** on **Bands**,
+each channel supplies both parts from a low-pass filter and the
+difference between its input and output.
+
+<h2 id="fray">Why the added width disappears in mono</h2>
+
+[Fray](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/plugins/fray/src/lib.rs)
+uses two even curves. A steady sine gives even harmonics in the
+return. A chord can also generate sum and difference tones.
+The processor averages each curve over the interval between successive
+samples, then filters and delays the two returns differently.
+It adds their difference to the left channel and subtracts it from
+the right. The sum is unchanged within rounding error. Leave headroom
+after Fray so clipping on one channel doesn’t spoil the cancellation.
+
+<h2 id="timing">How long does each effect keep playing?</h2>
+
+Spit and Beating produce no audio once their inputs go silent.
+Friction allows 200 ms for the crossover and transform to clear.
+Fray allows 800 ms for the repeats. Afterimage stops ringing after
+14 s of silence. **Hold** can keep the tuning beyond that point
+until you release it or reset the processor. All five report zero
+latency. Use the tail length when rendering offline.
 
 <h2 id="rust">Use an effect in Rust</h2>
 

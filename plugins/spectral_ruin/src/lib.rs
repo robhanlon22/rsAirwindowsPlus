@@ -2,12 +2,12 @@
 #![forbid(unsafe_code)]
 
 mod restore;
+#[path = "../../../native/sliding.rs"]
+mod sliding;
 mod spectrum;
 
 use airwindows_dsp::{Kernel, Metadata, Parameter, Precision, ramp::Smoother};
-use spectrum::{Frame, Grid, Spectrum};
-
-const LOW_HZ: f64 = 46.875;
+use sliding::{Frame, Grid, LOW_HZ, Spectrum};
 const PARAMS: &[Parameter; 6] = &[
     Parameter::new("Drive", 0.)
         .linear(0., 120. * std::f64::consts::LOG10_2)

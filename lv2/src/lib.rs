@@ -50,6 +50,11 @@ pub static EFFECTS: &[Registration] = &[
     Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#TexturePhase"),
     Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#TextureKalman"),
     Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#SpectralRuin"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#Spit"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#Friction"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#Beating"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#Fray"),
+    Registration::new(c"https://github.com/robhanlon22/rsAirwindowsPlus#Afterimage"),
 ];
 
 /// Plain values for linear controls and menus. Nonlinear controls retain

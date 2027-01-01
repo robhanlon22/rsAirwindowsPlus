@@ -4,6 +4,19 @@ Use the numbered `rsAirwindowsPlus-N.tar.gz` source archive from
 [Releases](https://github.com/robhanlon22/rsAirwindowsPlus/releases).
 Each repository numbers its builds independently.
 
+## [v8] — 2027-01-01
+
+- Spit distorts the attack of a note. Set **Lifetime** to choose
+  how long the damage lasts after the last trigger.
+- Friction lets a bass line and a drum loop distort each other.
+  [Set up a return](docs/manual/index.md#interaction) or use **Bands**
+  to try it on one instrument.
+- Beating follows the pulse between close pitches. Bend a note
+  toward unison to slow the distortion down.
+- Fray adds stereo harmonics that cancel when you listen in mono.
+- Afterimage remembers pitches. [Play a chord](docs/manual/index.md#hold),
+  switch **Hold** on and listen for those notes on the next drum hit.
+
 ## [v7] — 2026-12-30
 
 - Added Restore and Link to rsSpectralRuin. Restore starts at 100% to
@@ -53,6 +66,7 @@ Each repository numbers its builds independently.
   VST3, macOS AUv2 and Linux LV2 builds. Consolidated can include the five
   processors through its optional `plus` feature.
 
+[v8]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v8
 [v7]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v7
 [v6]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v6
 [v5]: https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v5

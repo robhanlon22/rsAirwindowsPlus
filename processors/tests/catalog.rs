@@ -15,7 +15,12 @@ fn select_by_stable_identity() {
             "Slew4Mod",
             "TexturePhase",
             "TextureKalman",
-            "SpectralRuin"
+            "SpectralRuin",
+            "Spit",
+            "Friction",
+            "Beating",
+            "Fray",
+            "Afterimage",
         ]
     );
     for entry in entries() {
@@ -184,6 +189,101 @@ fn wrapper_selects_the_named_model_and_maps_each_control() -> Result<(), Error> 
                     assert!((a - b).abs() < 1e-12, "{name}: {a} vs {b} at frame {i}");
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn graph_effect_controls_and_tails_match_the_listening_guides() -> Result<(), Error> {
+    for (name, names, tail) in [
+        ("Spit", "Drive|Lifetime|Sensitivity|Residue|Dry/Wet", 0.),
+        ("Friction", "Inputs|Split|Drive|Spectrum|Dry/Wet", 0.2),
+        ("Beating", "Drive|Depth|Speed|Dry/Wet", 0.),
+        ("Fray", "Drive|Brightness|Spread|Decay|Width", 0.8),
+        ("Afterimage", "Memory|Decay|Resonance|Hold|Dry/Wet", 14.),
+    ] {
+        let entry = find(name).expect("new effect");
+        let d = entry.descriptor();
+        assert!(d.params.iter().map(|p| p.name).eq(names.split('|')));
+        assert!(d.parent.is_none());
+        assert!(d.setup_parameter().is_none());
+        for (index, param) in d.params.iter().enumerate() {
+            for value in [0., f64::from(param.default), 1.] {
+                let shown = d.display(index, value);
+                let label = format!("{shown}{}{}", d.unit_separator(index), d.unit(index));
+                let parsed = d.parse_display(index, &label).expect("printed setting");
+                assert_eq!(d.display(index, parsed), shown, "{name}, {label}");
+            }
+        }
+        for (mode, min) in [(Mode::Clean, 8000.), (Mode::Plugin, 44_100.)] {
+            assert_eq!(entry.rates(mode)?, min..=192_000.);
+            for rate in [min, 47_952.048, 96_000., 192_000.] {
+                assert_eq!(entry.activation_rate(rate, mode)?, rate);
+                assert_eq!(entry.latency_frames(rate, mode)?, 0);
+                if rate >= 44_100. {
+                    assert_eq!(d.tail_at(rate), Some((rate * tail).ceil() as u32));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn new_effects_keep_dry_audio_and_automation_across_host_splits() -> Result<(), Error> {
+    // Exercise the direct graph's frame clock as well as native block rendering.
+    // Include enough frames for an analysis window and an actual room return.
+    let left: Vec<_> = (0..5896)
+        .map(|i| 0.15 * (0.054 * f64::from(i)).sin())
+        .collect();
+    let right: Vec<_> = (0..5896)
+        .map(|i| 0.18 * (0.056 * f64::from(i)).sin())
+        .collect();
+    for name in ["Spit", "Friction", "Beating", "Fray", "Afterimage"] {
+        let entry = find(name).expect("new effect");
+        let d = entry.descriptor();
+        let mut controls: Vec<_> = d.params.iter().map(|p| p.default).collect();
+        let last = controls.len() - 1;
+        controls[last] = 0.;
+        let rate = 48_000.;
+        let mut native = (d.activate)(rate);
+        let mut clean = entry.prepare(rate, Mode::Clean)?;
+        let mut a = (left.clone(), right.clone());
+        let mut b = a.clone();
+        let no_alloc = allocation_counter::measure(|| {
+            native.process(rate, &controls, &mut a.0, &mut a.1);
+            clean
+                .process(Controls::Shared(&controls), &mut b.0, &mut b.1)
+                .expect("dry");
+            native.reset();
+            clean.reset();
+        });
+        assert_eq!(
+            no_alloc,
+            allocation_counter::AllocationInfo::default(),
+            "{name}"
+        );
+        assert_eq!(a.0, left, "{name}");
+        assert_eq!(a.1, right, "{name}");
+        assert_eq!(a, b, "{name}");
+        for (start, end, setting) in [(0, 1100, 1.), (1100, 1333, 0.), (1333, left.len(), 0.83)] {
+            controls.fill(setting);
+            native.process(rate, &controls, &mut a.0[start..end], &mut a.1[start..end]);
+            for (l, r) in b.0[start..end]
+                .chunks_mut(41)
+                .zip(b.1[start..end].chunks_mut(41))
+            {
+                clean.process(Controls::Shared(&controls), l, r)?;
+            }
+        }
+        for (i, (x, y)) in
+            a.0.iter()
+                .chain(&a.1)
+                .zip(b.0.iter().chain(&b.1))
+                .enumerate()
+        {
+            assert!((x - y).abs() < 1e-12, "{name} sample {i}: {x} vs {y}");
         }
     }
     Ok(())
