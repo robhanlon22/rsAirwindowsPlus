@@ -24,7 +24,7 @@
 //!
 //! Use [Entry::configured_latency_frames] before mixing parallel tracks.
 //! Keep setup parameters fixed until the host can adjust the delay. Enable
-//! the `manual` feature for the listening guides used by Consolidated.
+//! the `manual` feature for Consolidated’s effect descriptions and operating notes.
 #![forbid(unsafe_code)]
 // The standalone crates run their own plugin! tests. The registry has integration tests.
 #![cfg(not(test))]
