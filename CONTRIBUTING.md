@@ -45,9 +45,11 @@ Chris Johnson’s original articles come from
 | Shared setup, navigation, search, and layout | [rsAirwindowsDocs](https://github.com/robhanlon22/rsAirwindowsDocs/blob/main/CONTRIBUTING.md#where-to-edit) |
 
 1. Summarize the processor in one sentence. Add operating notes only for non-obvious behavior, constraints or a useful reproducible comparison. Leave the note empty when the signal path and controls suffice. Match the labels and units in the [catalog export](processors/examples/export_catalog.rs).
-2. Trace the audio through the effect, including the dry path, both
-   channels, and any delay. Link to [measurements](VALIDATION.md) for
-   claims about accuracy or cost.
+2. Explain the effect and its control behavior for a musician or mixing
+   engineer, including meaningful routing, channel behavior, timing and
+   limitations. Leave equations, pseudocode and coefficient-level details to
+   the linked Rust source. Do not invent listening exercises or unsupported
+   claims. Link to [measurements](VALIDATION.md) for claims about accuracy or cost.
 3. For a variant, link to Chris Johnson’s original entry under the
    parent’s name. Preserve his words, title, and credit. Describe
    the Plus behavior separately. Leave the article empty when the
