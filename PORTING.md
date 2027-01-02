@@ -132,6 +132,63 @@ introduced five more designs.
 | [Fray](plugins/fray/src/lib.rs) | Two even waveshapers feed different short delays. Adding their difference with opposite signs on the two channels preserves the mono sum within rounding error. |
 | [Afterimage](plugins/afterimage/src/lib.rs) | Spectral peaks tune a bank of resonators. Later sounds can excite those pitches even after the original audio has decayed. |
 
+## SpectralRuin
+
+At 48 kHz, Tune 187.5 Hz selects a 256-sample window. With Ruin and Restore at 0%, a full-scale 375 Hz cosine occupies two bins of magnitude 128; clipping each to 1 yields peak amplitude 1/128 after the window fills. A 468.75 Hz cosine spans 2.5 cycles and leaks across more bins, yielding a higher output. These are deterministic [offline reference tests](processors/tests/spectralruin.rs).
+
+The [sliding DFT](native/sliding.rs) removes the oldest sample and adds the newest. The louder channel in each bin determines shared clip gain; reconstruction uses only the newest stereo frame. Running sums are periodically recalculated to limit numeric drift.
+
+### Restoration
+
+[Restoration](plugins/spectral_ruin/src/restore.rs) compares pre-Drive input with the crushed signal across seven bands. The two lowest bands, split at 110 and 300 Hz, fit a signed gain per stereo sample; negative gains invert both channels. This preserves low-frequency waveform polarity where the input and processed stereo images permit it. In the five upper bands, Link 0% uses independent power matching; Link 100% uses shared gain based on a 3 ms average of dry and wet power above 300 Hz. Default Link 36% blends the results. The low bands are independent of Link. Crossovers are capped at 45% of the sample rate. Restore blends crush and correction; Dry/Wet mixes dry audio last. No lookahead or added processing delay; output may exceed full scale.
+
+### Window topology
+
+Tune sets target bin spacing; window length is rounded to whole samples. Long windows use interleaved DFTs. At 48 kHz and Tune 46.875 Hz, two 512-sample DFTs process alternating frames. A topology change can change coloration and level. Tuning changes fill the new window before a 3 ms crossfade.
+
+## Spit and Beating
+
+[Spit](plugins/spit/src/lib.rs) compares short-term power with recent peaks in full-band and treble detectors. Either can trigger clipping and folding on both channels; subsequent transients renew the burst. Residue 0% returns to dry after Lifetime expires.
+
+[Beating](plugins/beating/src/lib.rs) detects periodic power variation across 22 overlapping bands. Speed controls detector sensitivity to beat rate, not an independent oscillator. The [31-EDO reference test](plugins/beating/src/tests.rs) uses a 400 Hz tone and the next step to produce about 9 Hz beating. Separating the tones into independent channels removes the per-channel variation.
+
+## Friction
+
+At Inputs Left/Right, Dry/Wet 100% and Spectrum 0%, the input samples a and b are processed as f(a) + f(b) − f(a+b), with f(x) = x / sqrt(1+x²). Either input missing or a = −b gives zero. Equal inputs reinforce. In Spectrum 100%, use the same calculation on complex coefficients, with squared magnitude in the denominator. At 48 kHz and above, the sliding transform uses 128 samples; below 48 kHz, its length approximates 1/375 s. The forward and inverse transforms each divide by sqrt(window length). Output is the current sample; the residual overlap clears within one window of muting an input.
+
+Both paths divide by sqrt(drive gain); the spectral path soft-saturates peaks above 0.8. Inputs Bands splits each channel into low-pass and residual components instead of using L/R as the two operands.
+
+## Fray
+
+Two even waveshapers generate even harmonics and intermodulation. Each is averaged over successive-sample intervals, then filtered and delayed differently. Their difference is added to L and subtracted from R, preserving the dry mono sum within rounding error. Subsequent asymmetric clipping can defeat that cancellation.
+
+## Afterimage
+
+The [pitch analyzer](plugins/afterimage/src/spectrum.rs) tunes up to eight resonators. At a 48 kHz project rate, the detector runs at 12 kHz with a 1,024-sample window and 128-sample hop. The audio path remains at 48 kHz and has no added latency, but pitch acquisition is not instantaneous.
+
+Hold retains tuning while the reverb decays. Presets store the Hold switch, not learned pitches; loading a preset into a running instance can retain the previous tuning. When enabled on a new or reset instance, Hold captures the first pitched input. To reproduce a render, include the tuning signal and Hold change in the input/control sequence.
+
+## Processor timing
+
+| Effect | Tail or flush | Reported latency |
+| --- | --- | --- |
+| Spit, Beating | None after silent input | 0 |
+| Friction | 200 ms | 0 |
+| Fray | 800 ms | 0 |
+| Afterimage | 14 s; Hold retains tuning beyond decay | 0 |
+| SpectralRuin | Maximum transform window + 200 ms | 0 |
+| TexturePhase, TextureKalman | Two windows | One window (1,024 samples at 48 kHz) |
+
+Query configured latency with actual parameters; Madoggy oversampling changes latency (default 4×: 80 samples). See [Madoggy](#madoggy) and [Texture API](https://robhanlon22.github.io/rsAirwindows/api/airwindows_texture/).
+
+## Offline renderer
+
+[Example renderer](processors/examples/render.rs) accepts interleaved stereo little-endian f64 samples at 48 kHz, without a WAV header. Parameters are normalized values in descriptor order. It compensates reported latency and returns the input frame count; append silence to input for tails.
+
+```sh
+cargo run --locked --release -p airwindows-plus --example render -- Spit 0.9 0.5 0.5 0 1 < input.f64le > output.f64le
+```
+
 ## Shared code
 
 The [registry](processors/src/lib.rs) includes the same source files

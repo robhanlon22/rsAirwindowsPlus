@@ -27,7 +27,7 @@ DSP, numerical and listening checks.
 4. Run [validation](VALIDATION.md). Explain the audible change, the
    measured cost and what remains uncertain.
 
-## Write a listening guide
+## Manual entries
 
 Use the [suite’s editorial guide](https://github.com/robhanlon22/rsAirwindows/blob/main/docs/manual/README.md).
 For Plus, the website and Consolidated’s offline browser both read
@@ -38,16 +38,13 @@ Chris Johnson’s original articles come from
 
 | To change | Edit |
 | --- | --- |
-| Summary, listening guide, and signal path | [Plus manual entries](processors/src/manual.rs) |
+| Summary, optional operating notes, and signal path | [Plus manual entries](processors/src/manual.rs) |
 | Control labels, units, defaults, and latency | [Processor metadata](plugins/) |
 | Differences from the Airwindows parents | [Comparison notes](docs/manual/differences.json) and [PORTING.md](PORTING.md) |
-| Installation, examples, and technical explanations | [Plus guide](docs/manual/index.md) and [developer guide](docs/manual/developers.md) |
+| Installation and technical references | [Plus manual](docs/manual/index.md) and [PORTING.md](PORTING.md) |
 | Shared setup, navigation, search, and layout | [rsAirwindowsDocs](https://github.com/robhanlon22/rsAirwindowsDocs/blob/main/CONTRIBUTING.md#where-to-edit) |
 
-1. Describe the sound in one sentence. In the guide, give a source, a
-   specific control move, and something to listen for. Put warnings
-   before the step they apply to. Match the labels and units in the
-   [catalog export](processors/examples/export_catalog.rs).
+1. Summarize the processor in one sentence. Add operating notes only for non-obvious behavior, constraints or a useful reproducible comparison. Leave the note empty when the signal path and controls suffice. Match the labels and units in the [catalog export](processors/examples/export_catalog.rs).
 2. Trace the audio through the effect, including the dry path, both
    channels, and any delay. Link to [measurements](VALIDATION.md) for
    claims about accuracy or cost.
@@ -72,7 +69,7 @@ with `PLUS_SOURCE` set to the absolute path of this checkout. Check the
 effect page, its control table, and the links to the Rust source. In a
 [Consolidated build with this Plus revision](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus),
 choose **All effects**, select the effect and press **F7**. Compare
-the listening guide and signal path with the page.
+the operating notes and signal path with the page.
 
 ## Update dependencies
 
