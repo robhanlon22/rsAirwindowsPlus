@@ -1,22 +1,22 @@
 # rsAirwindowsPlus
 
-rsAirwindowsPlus gives you eleven stereo effects for recording and
-mixing music. You can make a snare ring with the notes of an earlier
-chord, spread a mono synth across the speakers, or distort just the
-start of a drum hit. [Build the individual plug-ins](#build) from the
-[latest source release](https://github.com/robhanlon22/rsAirwindowsPlus/releases/latest)
-to use them together on a track.
+Eleven stereo processors: eight original designs and three Airwindows variants. Uses the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) DSP and host infrastructure. Available as individual plug-ins and an optional [Consolidated](#use-in-consolidated) catalog extension.
 
-Eight effects are original Plus designs. Three are variations on Chris
-Johnson’s [Airwindows](https://www.airwindows.com/) effects.
-[ClipOnly3Mod, Madoggy, and Slew4Mod](PORTING.md#airwindows-variants)
-have their own controls and plug-in IDs. Their parents remain in
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows).
-[Support Chris on Patreon](https://www.patreon.com/airwindows).
+| Processor | Function |
+| --- | --- |
+| Spit | Transient-triggered distortion |
+| Friction | Cross-signal distortion |
+| Beating | Beat-dependent waveshaping |
+| Fray | Harmonic stereo widening |
+| Afterimage | Input-adaptive resonant reverb |
+| SpectralRuin | Multiband folding and restoration |
+| TexturePhase | Attack/body/texture decomposition by phase |
+| TextureKalman | Attack/body/texture decomposition by Kalman prediction |
+| ClipOnly3Mod | ClipOnly3 with switchable moving ceiling |
+| Madoggy | Mackity variant with two input circuits and oversampling |
+| Slew4Mod | Slew4 with filtered differential path |
 
-To switch effects in one window, [include Plus in Consolidated](#use-in-consolidated).
-To compare the peaks and attacks of two sounds without changing them,
-use [rsMeter](https://robhanlon22.github.io/rsAirwindows/meter/).
+See [PORTING.md](PORTING.md#airwindows-variants) for the three upstream-derived designs and [the manual](https://robhanlon22.github.io/rsAirwindows/plus/) for controls and signal paths.
 
 [Manual](https://robhanlon22.github.io/rsAirwindows/plus/) ·
 [Get started](https://robhanlon22.github.io/rsAirwindows/plus/#download) ·
@@ -46,28 +46,17 @@ folder name. To check the packages before installing them, run
 `cargo xtask verify all` with the same format and output folder.
 On Linux, install `lilv-utils` for the LV2 check.
 
-[Check older projects](https://robhanlon22.github.io/rsAirwindows/plus/#sessions)
-before you [install the plug-ins](INSTALL.txt). In your recording
-software, look for the `rs` prefix, as in `rsAfterimage`.
+Install from `dist/` according to [INSTALL.txt](INSTALL.txt). Names have the `rs` prefix.
 
 ## Use in Consolidated
 
-[rsAirwindows Consolidated](https://github.com/robhanlon22/rsAirwindowsConsolidated)
-leaves Plus off by default. Run `cargo xtask-plus package` **in the
-Consolidated source folder** to include the
-[eleven Plus effects](https://robhanlon22.github.io/rsAirwindows/?category=plus)
-in the app and plug-ins. Both builds use the same plug-in IDs, so install
-only one. Choose **All effects** to find Plus in the browser.
+In the [Consolidated repository](https://github.com/robhanlon22/rsAirwindowsConsolidated):
 
-## Crush a drum loop
+```sh
+cargo xtask-plus package
+```
 
-[Try SpectralRuin on a drum break and bass line](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
-to hear how **Restore** brings the kick back through the noise.
-
-## Compare the texture controls
-
-[Try the same slide on both detectors](https://robhanlon22.github.io/rsAirwindows/plus/#texture)
-or [compare them with Chris’s Kalman and Stonefire](listening/README.md).
+Includes all eleven Plus effects. Standard and Plus builds share plug-in IDs and filenames; install one.
 
 ## Develop
 
@@ -76,5 +65,5 @@ shows how to run a processor in Rust. See [PORTING.md](PORTING.md)
 for the differences from Airwindows and [VALIDATION.md](VALIDATION.md)
 for the tests and listening comparisons.
 
-[Sync skill](.agents/skills/airwindows-plus-sync/SKILL.md) ·
+[Airwindows](https://www.airwindows.com/) · [Patreon](https://www.patreon.com/airwindows) · [Sync skill](.agents/skills/airwindows-plus-sync/SKILL.md) ·
 [Credits and licenses](THIRD_PARTY.md)
