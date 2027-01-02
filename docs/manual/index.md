@@ -31,8 +31,7 @@ The links below pair his descriptions with the Plus guides.
 - [Slew4](https://robhanlon22.github.io/rsAirwindows/plugins/slew4/#airwindopedia)
   smooths rapid changes.
   [Slew4Mod](https://robhanlon22.github.io/rsAirwindows/plugins/slew4mod/)
-  filters just the difference the smoothing makes. Listen for the
-  stick strike to soften while the hi-hat stays bright.
+  returns a low-pass filtered smoothing residual to latency-aligned dry audio.
 
 <h2 id="download">Get the source</h2>
 
@@ -64,9 +63,7 @@ Quit your recording software. Open the folder for your format in
 together. For other formats, copy the whole file or bundle for each
 effect you want to the
 [matching plug-in folder](https://robhanlon22.github.io/rsAirwindows/start/#install).
-For SpectralRuin, look for `rsSpectralRuin.clap`, `rsSpectralRuin.vst3`,
-or, on macOS, `rsSpectralRuin.component`. Reopen your recording software,
-rescan if needed, and search for **rsSpectralRuin**.
+Reopen your host and rescan for the selected `rs`-prefixed effect.
 
 <h3 id="lv2">Install all eleven effects on Linux</h3>
 
@@ -83,25 +80,15 @@ Route two sources to the left and right channels of a stereo bus. Set **Inputs**
 
 <h2 id="hold">Afterimage tuning</h2>
 
-On a stereo return set **Dry/Wet** to 100%, **Resonance** to 90% and **Decay** to 1 s. With **Hold** off, send a sustained chord to establish the tuning. Enable **Hold**, stop the chord and let the tail decay; send other material through the same return.
-
-**Memory** sets the adaptation time with Hold off. Hold preserves tuning, not the reverb tail. Learned tuning is cleared by reset/reload; replay the reference chord.
+[Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/) learns stable pitches with **Hold** off. Hold freezes tuning and excitation weights, not the reverb tail. Reset or reload clears the learned tuning.
 
 <h2 id="crush">SpectralRuin controls</h2>
 
-Output is not peak-limited. Drive reaches 64× gain; restoration can return full-level attacks. Use low monitoring gain and post-effect trim.
-
-Reference setting: 48 kHz, **Tune** 187.5 Hz, **Dry/Wet** 100%, **Ruin** and **Restore** 0%. Increase **Drive** to hear the band clipping alone. Increase **Ruin** through 50% to introduce folding and phase changes. Restore at 100% reapplies the input-dependent correction; reducing Dry/Wet instead blends in dry audio. **Link** interpolates between five independent upper-band corrections (0%) and one shared correction above 300 Hz (100%); default 36%.
-
-[Meltdown](https://robhanlon22.github.io/rsAirwindows/plugins/meltdown/)
-checks the peaks in the whole audio buffer. SpectralRuin uses the
-current sample and its history. At fixed settings the buffer size
-makes no difference, but the
-[project rate can change the sound](https://robhanlon22.github.io/rsAirwindows/plus/developers/#tuning).
+[SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plugins/spectralruin/) is not peak-limited: Drive reaches 64× gain and restoration can exceed full scale. Use low monitoring gain and post-effect trim.
 
 <h2 id="texture">Texture detector comparison</h2>
 
-Compare TexturePhase and TextureKalman with **Body** at −12 dB, **Attack** and **Texture** at 0 dB. A slide or sustained cymbal exposes differences in the detectors and in **Memory**. The attack detector is shared; equal Body and Texture gains eliminate the distinction. All three gains at 0 dB reconstruct dry audio delayed by one window (1,024 samples at 48 kHz). Extreme gains can introduce decay artifacts.
+[TexturePhase](https://robhanlon22.github.io/rsAirwindows/plugins/texturephase/) and [TextureKalman](https://robhanlon22.github.io/rsAirwindows/plugins/texturekalman/) share an attack detector and differ in their Body/Texture prediction. Equal Body and Texture gains eliminate that difference. All gains at 0 dB reconstruct dry audio delayed by one window (1,024 samples at 48 kHz).
 
 See [controlled comparisons](https://github.com/robhanlon22/rsAirwindowsPlus/blob/main/texture/README.md).
 
@@ -109,17 +96,14 @@ See [controlled comparisons](https://github.com/robhanlon22/rsAirwindowsPlus/blo
 
 Plus is off by default. Get the
 [Consolidated source](https://robhanlon22.github.io/rsAirwindows/consolidated/start/#download)
-and open a terminal in that folder. To try SpectralRuin on a WAV file,
-start the app with Plus enabled.
+and open a terminal in that folder. The following command enables Plus
+and selects SpectralRuin as the startup effect.
 
 ```sh
 cargo run --locked --release -p rs-consolidated-app --features plus -- --effect SpectralRuin
 ```
 
-Choose **Open WAV** and select a drum loop. Turn down your monitors
-before choosing **Loop WAV**. To [try another effect](https://robhanlon22.github.io/rsAirwindows/consolidated/#browser),
-choose **All effects** and search for its name. If you can’t find
-it, clear **Mono-compatible only** in the three-dot menu.
+To select a different processor, use [the effect browser](https://robhanlon22.github.io/rsAirwindows/consolidated/#browser).
 
 To include Plus in the app and plug-ins, run this command in the same
 Consolidated folder.
