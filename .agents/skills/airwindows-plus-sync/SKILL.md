@@ -45,8 +45,10 @@ Use the [porting notes](../../../PORTING.md) to trace each parent,
 variant and original design. Read the actual Rust kernels, shared helpers
 and parameter metadata. Keep source-verified summaries and signal paths
 current in the [manual entries](../../../CONTRIBUTING.md#manual-entries);
-retain useful operating constraints and safety warnings, not generic
-listening scenarios, before handing changes to Consolidated.
+explain the user-facing control behavior, routing and limits in plain technical
+language, leaving equations and pseudocode to source. Retain useful operating
+constraints and safety warnings, not invented listening scenarios, before
+handing changes to Consolidated.
 
 Review the upstream intent, the old behavior and what users can hear.
 Follow [BeautifulRust’s port workflow](https://github.com/morganlinton/BeautifulRust/blob/355776404b0a115df476401f86e3cbe2bc9cd15d/skills/rust-port/SKILL.md)
