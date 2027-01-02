@@ -9,7 +9,7 @@ pub static MANUAL: &[Entry] = &[
         "Clipping",
         "Randomized peak clipper with optional slope-dependent ceiling.",
         "Moving Ceiling Off leaves peak clipping active. With On, sharp transients can be attenuated even below the nominal clipping threshold.",
-        "Each delayed sample retains the signed threshold it crossed. A randomized interpolation enters and releases clipping; when a following sample reverses polarity its value is bounded before release. Moving Ceiling applies a second limit proportional to 1/(1 + 1.3986013 × max adjacent slope). Aligned outputs crossfade over 5 ms; both modes report two samples at 48 kHz.",
+        "A soft clipper uses randomized transitions into and out of clipping. Moving Ceiling optionally lowers the clipping ceiling as the waveform changes more rapidly, which can reduce sharp peaks even below the regular threshold. Switching the mode crossfades over 5 ms without changing latency.",
     ),
     Entry::extension(
         1,
@@ -18,7 +18,7 @@ pub static MANUAL: &[Entry] = &[
         "Distortion",
         "Mackity saturation with selectable input/insert circuitry and oversampling.",
         "Change Oversampling with playback stopped: it resets processing and changes latency. At 1×, 2×, 4× and 8×, delay is 0, 64, 80 and 84 samples. Default 4×.",
-        "Mackity mode uses the parent's input and output coupling filters. The default 1202 models the MS1202 Rev K line input, variable trim-capacitor branch and insert load with bilinear RC filters; trim changes the branch response. The two 19.16 kHz bandwidth filters run at host rate around the oversampled Mackity shaper. Output Pad follows the insert coupling. The 1202 model has not been verified against hardware.",
+        "Madoggy combines the Mackity saturation curve with a choice of input circuitry. The default 1202 mode models the mixer’s line input, trim capacitor and insert load; Input Trim therefore changes the bass response as well as drive. Oversampling affects the saturation stage, while the coupling and bandwidth filters run at the project rate. The 1202 model has not been verified against hardware.",
     ),
     Entry::extension(
         2,
@@ -27,7 +27,7 @@ pub static MANUAL: &[Entry] = &[
         "Brightness",
         "Curvature-dependent slew reduction with a filtered smoothing residual.",
         "At 0% Slew Reduction the correction vanishes; the delay-matched dry path remains.",
-        "The two-sample design-time curvature detector sets a fractional depth among eight cascaded moving-average stages, all advanced regardless of selected depth. Processing uses 4× oversampling below 88.2 kHz and 2× from 88.2 kHz. The smoothed-minus-dry correction is returned through a Blackman-windowed sinc low-pass and added to aligned native-rate dry audio. At 48 kHz the reported delay is 94 samples.",
+        "The limiter detects rapid changes in waveform slope and uses a series of averaging stages to smooth them. Rather than oversampling the entire output, it filters the difference caused by smoothing and adds it to the delayed dry audio. The oversampling ratio changes with sample rate. At zero Slew Reduction, only the aligned dry signal remains.",
     ),
     Entry::extension(
         3,
@@ -36,7 +36,7 @@ pub static MANUAL: &[Entry] = &[
         "Filter",
         "Spectral attack/body/texture separation using phase prediction.",
         "Body, Attack and Texture at 0 dB produce the original delayed by one window (1,024 samples at 48 kHz). Equal Body and Texture gains remove the detector-dependent difference.",
-        "A Hann-windowed FFT uses quarter-window hops; Memory (15–500 ms) sets the error/power averaging time. Positive spectral flux allocates the attack share; a shared stereo bin rotation predicts the next complex observation, with calibrated residual power separating predictable Body from Texture. A special paired-rotation fit handles the bins near DC and Nyquist. Neighbor-bin evidence and a power-weighted mask fit smooth the gains. The inverse FFT overlap-adds only the gain correction to a one-window-delayed input.",
+        "The spectrum is divided into Attack, Body and Texture. Attack is detected from rising spectral energy, while Body is the part that can be predicted from the phase of preceding frames. Less predictable components become Texture. Memory controls the duration of the detector’s history. The gains are blended smoothly and applied to the delayed original.",
     ),
     Entry::extension(
         4,
@@ -45,7 +45,7 @@ pub static MANUAL: &[Entry] = &[
         "Filter",
         "Spectral attack/body/texture separation using complex Kalman prediction.",
         "Body, Attack and Texture at 0 dB produce the original delayed by one window (1,024 samples at 48 kHz). Equal Body and Texture gains remove the detector-dependent difference.",
-        "The same quarter-hop Hann FFT and positive-flux attack detector as TexturePhase are used; Memory (15–500 ms) sets error/power averaging and nominal state drift. A recursive complex state per stereo observation rotates by a shared estimated phase advance; observation noise, innovation power and covariance determine the Kalman update. Calibrated prediction error allocates Body versus Texture with adjacent-bin smoothing. The inverse FFT overlap-adds a real symmetric gain correction to the delayed original.",
+        "The same attack detector and three-way gain structure as TexturePhase are used. A Kalman predictor tracks each spectral component and its uncertainty; more predictable energy becomes Body and residual energy becomes Texture. Memory sets how quickly the predictor adapts. The gain correction is applied to the delayed original.",
     ),
     Entry::extension(
         5,
@@ -54,7 +54,7 @@ pub static MANUAL: &[Entry] = &[
         "Distortion",
         "Causal sliding-DFT clipping, folding and seven-band restoration.",
         "Output is not peak-limited; restoration can exceed full scale. Link defaults to 36%. Tune changes fill the new window before crossfading; no added processing delay.",
-        "Drive raises the wet input by up to 64×. Tune sets target bin spacing (46.875–750 Hz); interleaved rectangular DFTs limit work at long periods. The larger stereo bin magnitude controls joint limiting to magnitude one. Ruin folds excess magnitude; beyond 50% the fold rotates both channels through a complex diamond. Reconstruct only the newest frame. Restore fits signed shared gains below 300 Hz and power-matched gains in five upper bands; Link interpolates those five gains toward one common upper-band gain. Dry/Wet is last; restoration can exceed full scale.",
+        "Drive pushes individual frequency components into clipping; Tune sets their spacing from 46.875 to 750 Hz. Ruin folds the excess instead of only clipping it, with phase rotation in the upper half of its range. Restore matches the processed signal against the original in seven bands: it retains bass polarity and adjusts upper-band power. Link changes how much the five upper bands track together. The output has no added processing delay but can exceed full scale.",
     ),
     Entry::extension(
         6,
@@ -63,7 +63,7 @@ pub static MANUAL: &[Entry] = &[
         "Distortion",
         "Attack-triggered stereo clipping and folding with finite burst charge.",
         "At 0% Residue the processed contribution vanishes when the charge expires.",
-        "Full-band and 1.9 kHz high-pass power detectors compare short-term power against recent peaks; the larger rise replenishes a shared charge according to Sensitivity. Lifetime (1.5–96 ms) sets charge depletion, Residue sets a persistent minimum. The wet curve blends interval-averaged saturation with a fivefold-angle fold whose gain falls as charge expires. Drive and charge set the wet amount before Dry/Wet.",
+        "Spit detects sudden increases in broadband or high-frequency energy. Sensitivity determines how readily they trigger a burst of saturation and folding; Lifetime sets its length from 1.5 to 96 ms. Residue sets the minimum distortion that remains between bursts. Drive changes the folding gain and Dry/Wet mixes the effect with the original.",
     ),
     Entry::extension(
         7,
@@ -72,7 +72,7 @@ pub static MANUAL: &[Entry] = &[
         "Distortion",
         "Nonlinear interaction of two signals or complementary frequency bands.",
         "In Left/Right mode with a single input or equal opposite-polarity inputs, the wet interaction is zero once previous audio leaves the transform window.",
-        "In Bands mode, a trapezoidal low-pass and its residual form each channel's operands; Left/Right uses the two inputs and generates the same wet interaction in both channels. The sample operation is f(a) + f(b) − f(a+b), where f(x)=x/√(1+x²). Spectrum blends this with the equivalent complex-bin operation in a causal sliding DFT (at most 128 contiguous samples). Both paths divide by the square root of the Drive gain; the spectral return rounds peaks above 0.8.",
+        "Friction isolates the nonlinear interaction between two signals rather than simply distorting them together. Left/Right uses the two stereo inputs and returns the same interaction to both channels; Bands uses complementary frequency bands on each channel. Spectrum blends between interaction in the waveform and in the spectrum. Drive controls the nonlinear stage with gain compensation.",
     ),
     Entry::extension(
         8,
@@ -81,7 +81,7 @@ pub static MANUAL: &[Entry] = &[
         "Distortion",
         "Beat-sensitive waveform folding driven by band-power variation.",
         "Speed is the detector’s preferred modulation rate, not an oscillator. Independent steady tones on separate channels do not create beating within either channel.",
-        "Twenty-two overlapping complex filter bands span 20 Hz–2.56 kHz. Stereo power is smoothed twice at the selected Speed; the difference must exhibit both rising and falling activity to open the fold. The normalized movement sets an amplitude-bounded cosine modulation of the original waveform. Depth scales both phase excursion and wet contribution; Drive controls fold gain, not detection.",
+        "Beating tracks changes in power across overlapping frequency bands, and opens its waveform-folding stage when the level repeatedly rises and falls. Speed controls the detector’s response to this variation rather than generating an oscillation. Depth controls the extent of the fold and wet contribution; Drive changes its gain.",
     ),
     Entry::extension(
         9,
@@ -90,7 +90,7 @@ pub static MANUAL: &[Entry] = &[
         "Stereo",
         "Even-harmonic side synthesis that preserves the mono sum.",
         "Width 0% is dry. Subsequent asymmetric clipping or independent channel processing can defeat the mono cancellation.",
-        "A 230 Hz high-pass precedes two mixtures of interval-averaged even waveshapers. Two 940 Hz high-passes remove low distortion products before a Brightness-dependent low-pass. Unequal short all-pass diffusers and feedback delays produce separate returns; Spread blends direct and diffuse products, and Decay sets loop damping. The peak-rounded difference is added to left and subtracted from right, scaled by Width.",
+        "Fray generates even harmonics from the upper frequencies and passes them through two differing short delay networks. Brightness controls their filtering, Spread changes the balance between direct and diffuse harmonics, and Decay sets the feedback damping. Width adds the difference between the two paths to the left and subtracts it from the right, leaving the original mono sum.",
     ),
     Entry::extension(
         10,
@@ -99,6 +99,6 @@ pub static MANUAL: &[Entry] = &[
         "Reverb",
         "Stereo room and pitch-adaptive resonators with holdable tuning.",
         "At Resonance 100%, the wet signal is silent until a pitch registers. Hold enabled on a fresh instance captures the first stable pitches; presets store the switch, not the learned tuning.",
-        "Decimated 1,024-point Hann spectra select up to eight stable peaks between 60 and 4,000 Hz; at 48 kHz the detector runs at 12 kHz with a 128-sample hop. Memory ages and ranks learned pitches, Hold freezes tuning and excitation weights, and Decay sets 60 dB decay. Native-rate complex resonators with separate channel states receive continuous excitation plus attack energy. Resonance mixes their sum with an eight-delay orthogonal room; Dry/Wet mixes the peak-rounded return with untouched input.",
+        "Afterimage identifies up to eight stable pitches between 60 Hz and 4 kHz and tunes separate stereo resonators to them. Memory determines how long the learned pitches remain relevant; Hold freezes the tuning and excitation weights. Decay sets how long the resonances ring. Resonance blends these pitched returns with a diffuse eight-delay room; Dry/Wet mixes with the untouched original.",
     ),
 ];
